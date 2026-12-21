@@ -1,0 +1,7 @@
+dados/
+res/
+res_local/
+*.npy
+*.pkl
+__pycache__/
+submissao*.csv
