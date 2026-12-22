@@ -1,6 +1,6 @@
 # Previsão de safra com redes neurais
 
-Rede neural multimodal em PyTorch que estima a produtividade (toneladas por hectare) de 16 mil talhões de milho, soja e trigo a partir de três tipos de dado: uma tabela, a série semanal de chuva e um mapa de vegetação.
+Rede neural multimodal em PyTorch que estima a produtividade (toneladas por hectare) de 16 mil talhões (áreas de plantio) de milho, soja e trigo a partir de três tipos de dado: uma tabela, a série semanal de chuva e um mapa de vegetação.
 
 ![Erro de cada modelo](docs/comparacao.png)
 
