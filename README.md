@@ -1,7 +1,5 @@
 # Previsão de safra com redes neurais
 
-**1º lugar na competição de deep learning da turma de Laboratório de Estatística Aplicada (UFSCar, 2026), com o menor erro entre todos os alunos.**
-
 Rede neural multimodal em PyTorch que estima a produtividade (toneladas por hectare) de 16 mil talhões de milho, soja e trigo a partir de três tipos de dado: uma tabela, a série semanal de chuva e um mapa de vegetação.
 
 ![Erro de cada modelo](docs/comparacao.png)
@@ -48,7 +46,7 @@ Validação cruzada de 5 partes nos 16 mil talhões de treino. Atenção (transf
 
 ## Rodar
 
-Os dados são da competição e não estão no repositório. Com `treino.csv` e `teste.csv` em `dados/safra/`:
+Os dados são da disciplina de Laboratório de Estatística Aplicada (UFSCar, 2026) e não estão no repositório. Com `treino.csv` e `teste.csv` em `dados/safra/`:
 
 ```bash
 pip install -r requirements.txt
@@ -67,6 +65,6 @@ python safra_final.py                         # treino completo e combinação (
 <details>
 <summary>English summary</summary>
 
-Multimodal PyTorch network that predicts crop yield for 16,000 plots from tabular data, weekly rainfall and a vegetation map. It reaches an RMSE of 0.38 t/ha in 5-fold cross-validation, 21% lower than the best LightGBM, and explains 96% of the variation. Three ideas made the difference: aligning rainfall to the planting week, feeding the CNN morphological channels that separate compact damage from thin lines, and using a GRU to accumulate water over time. It won 1st place in the deep learning class competition at UFSCar, Brazil, 2026, with the lowest error among all students.
+Multimodal PyTorch network that predicts crop yield for 16,000 plots from tabular data, weekly rainfall and a vegetation map. It reaches an RMSE of 0.38 t/ha in 5-fold cross-validation, 21% lower than the best LightGBM, and explains 96% of the variation. Three ideas made the difference: aligning rainfall to the planting week, feeding the CNN morphological channels that separate compact damage from thin lines, and using a GRU to accumulate water over time.
 
 </details>
