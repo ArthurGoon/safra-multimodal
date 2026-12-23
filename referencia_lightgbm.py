@@ -87,23 +87,33 @@ def variaveis(df, simples=False):
     return pd.concat([X, variaveis_morfologicas(separar(df)[1]), variaveis_de_agua(df)], axis=1)
 
 
+PADRAO = {"n_estimators": 2000, "learning_rate": 0.03, "num_leaves": 31, "colsample_bytree": 0.5}
+
+
+def modelo(semente=0, **ajuste):
+    return lgb.LGBMRegressor(**{**PADRAO, **ajuste}, subsample=0.8, subsample_freq=1, random_state=semente, verbose=-1)
+
+
+def validar(X, y, divisoes, X_teste=None, sementes=1, **ajuste):
+    """Validação cruzada. Devolve a previsão de cada talhão feita por modelos que não o viram e a do teste."""
+    fora, no_teste = np.zeros(len(y)), np.zeros(0 if X_teste is None else len(X_teste))
+    for a, b in divisoes:
+        for semente in range(sementes):
+            m = modelo(semente, **ajuste).fit(X.iloc[a], y[a])
+            fora[b] += m.predict(X.iloc[b]) / sementes
+            if X_teste is not None:
+                no_teste += m.predict(X_teste) / sementes / len(divisoes)
+    return np.maximum(fora, 0.1), np.maximum(no_teste, 0.1)
+
+
 def main(simples):
     treino, teste = carregar()
     y = treino.produtividade.to_numpy()
-    X, X_teste = variaveis(treino, simples), variaveis(teste, simples)
-    fora, no_teste = np.zeros(len(y)), np.zeros(len(teste))
-    for a, b in KFold(5, shuffle=True, random_state=0).split(X):
-        modelo = lgb.LGBMRegressor(
-            n_estimators=2000, learning_rate=0.03, num_leaves=31, subsample=0.8, subsample_freq=1,
-            colsample_bytree=0.5, verbose=-1, n_jobs=-1)
-        modelo.fit(X.iloc[a], y[a])
-        fora[b] = modelo.predict(X.iloc[b])
-        no_teste += modelo.predict(X_teste) / 5
-    fora, no_teste = np.maximum(fora, 0.1), np.maximum(no_teste, 0.1)
+    divisoes = list(KFold(5, shuffle=True, random_state=0).split(treino))
+    fora, no_teste = validar(variaveis(treino, simples), y, divisoes, variaveis(teste, simples))
     print(f"RMSE: {np.sqrt(np.mean((fora - y) ** 2)):.4f} t/ha")
-    if not simples:
-        RESULTADOS.mkdir(exist_ok=True)
-        np.savez(RESULTADOS / "lightgbm.npz", fora=fora, teste=no_teste)
+    RESULTADOS.mkdir(exist_ok=True)
+    np.savez(RESULTADOS / ("lightgbm_simples.npz" if simples else "lightgbm.npz"), fora=fora, teste=no_teste)
 
 
 if __name__ == "__main__":
