@@ -1,7 +1,7 @@
 """Rede com três entradas (tabela, chuva e mapa) que estima a produtividade em t/ha.
 
-    python rede.py --partes 1 --epocas 5     # teste rápido
-    python rede.py --partes 5 --sementes 3   # configuração do README (GPU recomendada)
+    python rede.py --partes 1        # 1 das 5 partes da validação (cerca de 40 min em CPU)
+    python rede.py --sementes 3      # validação completa, média de 3 redes por parte (GPU recomendada)
 """
 
 import argparse
@@ -16,6 +16,11 @@ from torch import nn
 
 from dados import LADO, PIXEL_DESVIO, PIXEL_MEDIA, carregar, preparar
 
+VARIANTES = {
+    "completa": "GRU na chuva, canais que destacam manchas e linhas falsas no treino",
+    "chuva_cnn": "convoluções no lugar da GRU",
+    "mapa_simples": "só o mapa original, sem os canais de manchas e sem linhas falsas",
+}
 APARELHO = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 RESULTADOS = Path(__file__).resolve().parent / "resultados"
 PRODUTIVIDADE_MINIMA = 0.1  # menor valor observado no treino
@@ -51,16 +56,36 @@ def bloco_cnn(entrada, saida):
         nn.Conv2d(saida, saida, 3, padding=1), nn.BatchNorm2d(saida), nn.GELU())
 
 
-class RedeSafra(nn.Module):
-    def __init__(self, oculto=64, canais=32, dropout=0.1):
+class ChuvaCNN(nn.Module):
+    """Alternativa à GRU, usada só na comparação: convoluções de uma dimensão ao longo das semanas."""
+    def __init__(self, entrada, oculto):
         super().__init__()
+        self.conv = nn.Sequential(
+            nn.Conv1d(entrada, oculto, 5, padding=2), nn.GELU(), nn.Conv1d(oculto, oculto, 5, padding=2), nn.GELU(),
+            nn.Conv1d(oculto, oculto, 3, padding=1), nn.GELU())
+        self.atencao = nn.Conv1d(oculto, 1, 1)
+        self.saida = nn.Linear(3 * oculto, 64)
+
+    def forward(self, serie, mascara):
+        h = self.conv(serie.transpose(1, 2))
+        peso = torch.softmax(self.atencao(h).squeeze(1) + torch.log(mascara[:, :, 0] + 1e-4), 1)
+        return self.saida(torch.cat([h.mean(2), h.amax(2), (h * peso[:, None]).sum(2)], 1))
+
+
+class RedeSafra(nn.Module):
+    def __init__(self, variante="completa", oculto=64, canais=32, dropout=0.1):
+        super().__init__()
+        self.variante = variante
         self.cultura = nn.Embedding(3, 8)
         self.regiao = nn.Embedding(12, 8)
         self.tabela = nn.Sequential(nn.Linear(5 + 16, 64), nn.GELU(), nn.Linear(64, 64), nn.GELU())
-        self.gru = nn.GRU(2 + 8, oculto, num_layers=2, dropout=0.1, batch_first=True, bidirectional=True)
-        self.chuva = nn.Linear(4 * oculto, 64)
+        if variante == "chuva_cnn":
+            self.chuva_cnn = ChuvaCNN(2 + 8, oculto)
+        else:
+            self.gru = nn.GRU(2 + 8, oculto, num_layers=2, dropout=0.1, batch_first=True, bidirectional=True)
+            self.chuva = nn.Linear(4 * oculto, 64)
         self.cnn = nn.Sequential(
-            bloco_cnn(3, canais), nn.MaxPool2d(2),
+            bloco_cnn(1 if variante == "mapa_simples" else 3, canais), nn.MaxPool2d(2),
             bloco_cnn(canais, 2 * canais), nn.MaxPool2d(2),
             bloco_cnn(2 * canais, 4 * canais))
         self.mapa = nn.Linear(8 * canais, 64)
@@ -75,11 +100,14 @@ class RedeSafra(nn.Module):
         # a cultura entra em cada semana, porque a necessidade de água muda entre milho, soja e trigo
         semanas = x["chuva"].shape[2]
         serie = torch.cat([x["chuva"], cultura[:, :, None].expand(-1, -1, semanas)], 1).transpose(1, 2)
-        h, _ = self.gru(serie)
         mascara = x["chuva"][:, 1:2].transpose(1, 2)
-        z_chuva = self.chuva(torch.cat([(h * mascara).sum(1) / mascara.sum(1), h[:, 0]], 1))
+        if self.variante == "chuva_cnn":
+            z_chuva = self.chuva_cnn(serie, mascara)
+        else:
+            h, _ = self.gru(serie)
+            z_chuva = self.chuva(torch.cat([(h * mascara).sum(1) / mascara.sum(1), h[:, 0]], 1))
 
-        m = self.cnn(canais_morfologicos(x["mapa"]))
+        m = self.cnn(x["mapa"] if self.variante == "mapa_simples" else canais_morfologicos(x["mapa"]))
         z_mapa = self.mapa(torch.cat([m.mean((2, 3)), m.amax((2, 3))], 1))
 
         return self.final(torch.cat([z_tabela, z_chuva, z_mapa, cultura], 1)).squeeze(1)
@@ -112,10 +140,10 @@ def lote(entradas, indices):
     return {nome: torch.as_tensor(v[indices]).to(APARELHO) for nome, v in entradas.items()}
 
 
-def treinar(entradas, y, semente=0, epocas=40, tamanho_lote=128, taxa=1e-3):
+def treinar(entradas, y, semente=0, epocas=40, tamanho_lote=128, taxa=1e-3, variante="completa"):
     torch.manual_seed(semente)
     sorteio = np.random.default_rng(semente)
-    rede = RedeSafra().to(APARELHO)
+    rede = RedeSafra(variante).to(APARELHO)
     otimizador = torch.optim.AdamW(rede.parameters(), lr=taxa, weight_decay=1e-4)
     passos = epocas * int(np.ceil(len(y) / tamanho_lote))
     agenda = torch.optim.lr_scheduler.OneCycleLR(otimizador, taxa, total_steps=passos, pct_start=0.2)
@@ -126,7 +154,9 @@ def treinar(entradas, y, semente=0, epocas=40, tamanho_lote=128, taxa=1e-3):
         for inicio in range(0, len(y), tamanho_lote):
             indices = ordem[inicio:inicio + tamanho_lote]
             x = lote(entradas, indices)
-            x["mapa"] = girar(distrair(x["mapa"]), sorteio.integers(4), sorteio.random() < 0.5)
+            if variante != "mapa_simples":
+                x["mapa"] = distrair(x["mapa"])
+            x["mapa"] = girar(x["mapa"], sorteio.integers(4), sorteio.random() < 0.5)
             perda = F.mse_loss(rede(x), alvo[indices])
             otimizador.zero_grad()
             perda.backward()
@@ -137,7 +167,7 @@ def treinar(entradas, y, semente=0, epocas=40, tamanho_lote=128, taxa=1e-3):
 
 @torch.no_grad()
 def prever(rede, entradas):
-    """Média das previsões nas 8 orientações do mapa."""
+    """Média das previsões nas 8 orientações do mapa (4 giros, com e sem espelho)."""
     rede.eval()
     saidas = []
     for inicio in range(0, len(entradas["tabela"]), 2048):
@@ -151,33 +181,51 @@ def rmse(y, previsto):
     return float(np.sqrt(np.mean((np.asarray(y) - previsto) ** 2)))
 
 
-def validar(partes=5, sementes=1, epocas=40):
-    """Validação cruzada. Devolve a previsão de cada talhão do treino, feita por redes que não o viram."""
+def validar(partes=(1, 2, 3, 4, 5), sementes=1, epocas=40, variante="completa"):
+    """Validação cruzada: cada talhão é previsto por redes que não o viram no treino.
+
+    Cada parte é gravada assim que termina (previsões em .npz e pesos em .pt), para o treino poder ser retomado.
+    """
+    RESULTADOS.mkdir(exist_ok=True)
     treino, teste = carregar()
     y = treino.produtividade.to_numpy(np.float32)
-    fora, no_teste = np.full(len(y), np.nan), np.zeros(len(teste))
-    divisoes = list(KFold(5, shuffle=True, random_state=0).split(treino))[:partes]
-    for i, (a, b) in enumerate(divisoes):
+    divisoes = list(KFold(5, shuffle=True, random_state=0).split(treino))
+    for parte in partes:
+        a, b = divisoes[parte - 1]
         inicio = time.time()
         entradas, escala = preparar(treino.iloc[a])
         validacao, _ = preparar(treino.iloc[b], escala)
         entradas_teste, _ = preparar(teste, escala)
-        redes = [treinar(entradas, y[a], semente, epocas) for semente in range(sementes)]
-        fora[b] = np.mean([prever(r, validacao) for r in redes], 0)
-        no_teste += np.mean([prever(r, entradas_teste) for r in redes], 0) / len(divisoes)
-        print(f"parte {i + 1}: RMSE {rmse(y[b], fora[b]):.4f} ({time.time() - inicio:.0f} s)", flush=True)
-    return y, fora, no_teste
+        redes = [treinar(entradas, y[a], semente, epocas, variante=variante) for semente in range(sementes)]
+        fora = np.mean([prever(r, validacao) for r in redes], 0)
+        no_teste = np.mean([prever(r, entradas_teste) for r in redes], 0)
+        np.savez(RESULTADOS / f"{variante}_parte{parte}.npz", indices=b, fora=fora, teste=no_teste)
+        torch.save({"pesos": [r.state_dict() for r in redes], "escala": escala}, RESULTADOS / f"{variante}_parte{parte}.pt")
+        print(f"parte {parte}: RMSE {rmse(y[b], fora):.4f} ({time.time() - inicio:.0f} s)", flush=True)
+
+
+def juntar_partes(variante="completa"):
+    """Junta as cinco partes em um arquivo só e mostra o erro final. Não faz nada se faltar alguma."""
+    arquivos = [RESULTADOS / f"{variante}_parte{parte}.npz" for parte in range(1, 6)]
+    if not all(arquivo.exists() for arquivo in arquivos):
+        return
+    y = carregar()[0].produtividade.to_numpy(np.float32)
+    fora, no_teste = np.zeros(len(y)), 0
+    for arquivo in arquivos:
+        parte = np.load(arquivo)
+        fora[parte["indices"]] = parte["fora"]
+        no_teste = no_teste + parte["teste"] / 5
+    np.savez(RESULTADOS / f"rede_{variante}.npz", fora=fora, teste=no_teste)
+    print(f"validação cruzada completa: RMSE {rmse(y, fora):.4f} t/ha")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--partes", type=int, default=5, help="quantas das 5 partes da validação cruzada rodar")
+    ap.add_argument("--partes", type=int, nargs="+", default=[1, 2, 3, 4, 5], help="quais partes da validação rodar")
     ap.add_argument("--sementes", type=int, default=1, help="redes treinadas por parte")
     ap.add_argument("--epocas", type=int, default=40)
+    ap.add_argument("--variante", choices=VARIANTES, default="completa",
+                    help="; ".join(f"{k}: {v}" for k, v in VARIANTES.items()))
     args = ap.parse_args()
-    y, fora, no_teste = validar(args.partes, args.sementes, args.epocas)
-    ok = ~np.isnan(fora)
-    print(f"RMSE: {rmse(y[ok], fora[ok]):.4f} t/ha")
-    if ok.all():
-        RESULTADOS.mkdir(exist_ok=True)
-        np.savez(RESULTADOS / "rede.npz", fora=fora, teste=no_teste)
+    validar(args.partes, args.sementes, args.epocas, args.variante)
+    juntar_partes(args.variante)
