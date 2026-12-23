@@ -41,7 +41,7 @@ def ajuste(X, y, divisoes, _):
                  "colsample_bytree": float(r.choice([0.3, 0.5, 0.8])), "min_child_samples": int(r.choice([10, 20, 50])),
                  "reg_lambda": float(r.choice([0, 1, 10]))}
         m = modelo(**opcao)
-        m.fit(X.iloc[a], y[a], eval_set=[(X.iloc[b], y[b])], callbacks=[parar_cedo()])
+        m.fit(X.iloc[a], y[a], eval_X=X.iloc[b], eval_y=y[b], callbacks=[parar_cedo()])
         erro = rmse(y[b], m.predict(X.iloc[b]))
         if erro < melhor[0]:
             # a amostra final é um terço maior, então as árvores crescem na mesma proporção

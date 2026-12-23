@@ -8,6 +8,7 @@ import pandas as pd
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import rede
 from dados import CULTURAS, LADO, SEMANAS, alinhar_ao_plantio, preparar
 from rede import RedeSafra, canais_morfologicos, girar, lote, prever, treinar
 
@@ -52,9 +53,9 @@ def test_validacao_usa_a_escala_do_treino():
 
 def test_previsao_nao_depende_da_orientacao_do_mapa():
     entradas, _ = preparar(talhoes())
-    rede = RedeSafra()
+    modelo = RedeSafra()
     girado = {**entradas, "mapa": girar(torch.as_tensor(entradas["mapa"]), 1, True).numpy()}
-    np.testing.assert_allclose(prever(rede, entradas), prever(rede, girado), atol=1e-4)
+    np.testing.assert_allclose(prever(modelo, entradas), prever(modelo, girado), atol=1e-4)
 
 
 def test_treino_curto_reduz_o_erro():
@@ -70,3 +71,15 @@ def test_lote_leva_todas_as_entradas():
     entradas, _ = preparar(talhoes())
     x = lote(entradas, np.arange(4))
     assert RedeSafra()(x).shape == (4,)
+
+
+def test_validacao_grava_e_junta_as_partes(tmp_path, monkeypatch):
+    df = talhoes(60)
+    df["produtividade"] = 3 + 2 * (df.cultura == "milho")
+    monkeypatch.setattr(rede, "carregar", lambda: (df, talhoes(10, 1)))
+    monkeypatch.setattr(rede, "RESULTADOS", tmp_path)
+    for variante in rede.VARIANTES:
+        rede.validar(epocas=1, variante=variante)
+        rede.juntar_partes(variante)
+        salvo = np.load(tmp_path / f"rede_{variante}.npz")
+        assert salvo["fora"].shape == (60,) and (salvo["fora"] > 0).all() and salvo["teste"].shape == (10,)

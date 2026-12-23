@@ -181,12 +181,13 @@ def rmse(y, previsto):
     return float(np.sqrt(np.mean((np.asarray(y) - previsto) ** 2)))
 
 
-def validar(partes=(1, 2, 3, 4, 5), sementes=1, epocas=40, variante="completa"):
+def validar(partes=(1, 2, 3, 4, 5), sementes=1, epocas=40, variante="completa", primeira=0, nome=None):
     """Validação cruzada: cada talhão é previsto por redes que não o viram no treino.
 
     Cada parte é gravada assim que termina (previsões em .npz e pesos em .pt), para o treino poder ser retomado.
     """
     RESULTADOS.mkdir(exist_ok=True)
+    nome = nome or variante
     treino, teste = carregar()
     y = treino.produtividade.to_numpy(np.float32)
     divisoes = list(KFold(5, shuffle=True, random_state=0).split(treino))
@@ -196,17 +197,18 @@ def validar(partes=(1, 2, 3, 4, 5), sementes=1, epocas=40, variante="completa"):
         entradas, escala = preparar(treino.iloc[a])
         validacao, _ = preparar(treino.iloc[b], escala)
         entradas_teste, _ = preparar(teste, escala)
-        redes = [treinar(entradas, y[a], semente, epocas, variante=variante) for semente in range(sementes)]
+        redes = [treinar(entradas, y[a], semente, epocas, variante=variante)
+                 for semente in range(primeira, primeira + sementes)]
         fora = np.mean([prever(r, validacao) for r in redes], 0)
         no_teste = np.mean([prever(r, entradas_teste) for r in redes], 0)
-        np.savez(RESULTADOS / f"{variante}_parte{parte}.npz", indices=b, fora=fora, teste=no_teste)
-        torch.save({"pesos": [r.state_dict() for r in redes], "escala": escala}, RESULTADOS / f"{variante}_parte{parte}.pt")
+        np.savez(RESULTADOS / f"{nome}_parte{parte}.npz", indices=b, fora=fora, teste=no_teste)
+        torch.save({"pesos": [r.state_dict() for r in redes], "escala": escala}, RESULTADOS / f"{nome}_parte{parte}.pt")
         print(f"parte {parte}: RMSE {rmse(y[b], fora):.4f} ({time.time() - inicio:.0f} s)", flush=True)
 
 
-def juntar_partes(variante="completa"):
+def juntar_partes(nome="completa"):
     """Junta as cinco partes em um arquivo só e mostra o erro final. Não faz nada se faltar alguma."""
-    arquivos = [RESULTADOS / f"{variante}_parte{parte}.npz" for parte in range(1, 6)]
+    arquivos = [RESULTADOS / f"{nome}_parte{parte}.npz" for parte in range(1, 6)]
     if not all(arquivo.exists() for arquivo in arquivos):
         return
     y = carregar()[0].produtividade.to_numpy(np.float32)
@@ -215,7 +217,7 @@ def juntar_partes(variante="completa"):
         parte = np.load(arquivo)
         fora[parte["indices"]] = parte["fora"]
         no_teste = no_teste + parte["teste"] / 5
-    np.savez(RESULTADOS / f"rede_{variante}.npz", fora=fora, teste=no_teste)
+    np.savez(RESULTADOS / f"rede_{nome}.npz", fora=fora, teste=no_teste)
     print(f"validação cruzada completa: RMSE {rmse(y, fora):.4f} t/ha")
 
 
@@ -226,6 +228,8 @@ if __name__ == "__main__":
     ap.add_argument("--epocas", type=int, default=40)
     ap.add_argument("--variante", choices=VARIANTES, default="completa",
                     help="; ".join(f"{k}: {v}" for k, v in VARIANTES.items()))
+    ap.add_argument("--primeira-semente", type=int, default=0)
+    ap.add_argument("--nome", help="nome dos arquivos em resultados/ (padrão: o da variante)")
     args = ap.parse_args()
-    validar(args.partes, args.sementes, args.epocas, args.variante)
-    juntar_partes(args.variante)
+    validar(args.partes, args.sementes, args.epocas, args.variante, args.primeira_semente, args.nome)
+    juntar_partes(args.nome or args.variante)
