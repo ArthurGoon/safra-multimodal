@@ -37,7 +37,7 @@ mapa    -> 3 canais (original e top-hats) -> CNN -----+
 | Modelo | RMSE (t/ha) |
 |---|---:|
 | Média da cultura | 1,091 |
-| LightGBM, variáveis simples | 0,547 |
+| LightGBM, variáveis simples | 0,548 |
 | LightGBM, com morfologia do mapa | 0,481 |
 | Rede, CNN na chuva + morfologia + aumento de dados | 0,398 |
 | Rede, GRU de 2 camadas | 0,380 |
@@ -54,7 +54,7 @@ Os dados são da disciplina de Laboratório de Estatística Aplicada (UFSCar, 20
 pip install -r requirements.txt
 python referencia_lightgbm.py --simples   # LightGBM com variáveis simples
 python referencia_lightgbm.py             # LightGBM com morfologia
-python rede.py --partes 1                 # teste rápido da rede, com 1 das 5 partes
+python rede.py --partes 1                 # 1 das 5 partes da rede (cerca de 40 min em CPU)
 python rede.py --sementes 3               # validação cruzada completa (GPU recomendada)
 python combinar.py                        # combina a rede com o LightGBM
 ```
