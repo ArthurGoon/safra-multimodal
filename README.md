@@ -1,82 +1,138 @@
-# Previsão de safra com redes neurais
+# Previsão de safra com rede neural em PyTorch
 
 [![CI](https://github.com/ArthurGoon/safra-multimodal/actions/workflows/ci.yml/badge.svg)](https://github.com/ArthurGoon/safra-multimodal/actions/workflows/ci.yml)
 
-Rede neural multimodal em PyTorch que estima a produtividade (toneladas por hectare) de 16 mil talhões (áreas de plantio) de milho, soja e trigo a partir de três tipos de dado: uma tabela, a série semanal de chuva e um mapa de vegetação.
+Dá para estimar quanto uma área de plantio vai produzir juntando os dados da lavoura, a chuva e um mapa de vegetação?
 
-![Erro de cada modelo](docs/comparacao.png)
+Saber a colheita antes ajuda a planejar transporte, armazenagem e compra de insumos. O difícil é que a informação chega em formatos diferentes: uma tabela, uma série de chuva semana a semana e uma imagem. Este projeto usa uma rede neural que lê as três ao mesmo tempo.
 
-**Resultado principal.** A rede erra 0,38 t/ha, 21% menos que o melhor LightGBM (0,48) e 65% menos que chutar a média da cultura (1,09). Ela explica 96% da variação da produtividade em validação cruzada.
+**[Abrir o painel interativo](https://arthurgoon.github.io/safra-multimodal/)**: monte uma área fictícia, mude a chuva, o adubo e o mapa e veja quanto cada informação pesa na previsão. A rede roda no próprio navegador.
 
-## O que fez diferença
+[![Painel com os controles da lavoura, da chuva e do mapa, a produtividade estimada e o peso de cada fonte](figuras/painel.png)](https://arthurgoon.github.io/safra-multimodal/)
 
-**1. Alinhar a chuva ao plantio.** Pela semana do calendário, a chuva quase não se relaciona com a colheita. Contada a partir da semana de plantio, o efeito aparece, concentrado mais ou menos entre a 2ª e a 11ª semana.
+## Resultado
 
-![Chuva pela semana do calendário e pela semana depois do plantio](docs/chuva.png)
+- **A rede erra 0,38 t/ha** (toneladas por hectare), em 16 mil áreas de milho, soja e trigo que ela não tinha visto no treino. A produtividade média é de 3,2 t/ha.
+- **É 20% menos que o melhor modelo de comparação**, um LightGBM (combinação de árvores de decisão) que erra 0,47. Prever sempre a média da cultura erra 1,09.
+- **Ela acerta dentro de cada cultura.** Só saber se é milho, soja ou trigo já explica 66% da variação. Do que sobra, a rede explica 88%, e o LightGBM, 81%.
 
-**2. Ensinar a rede a ver manchas, não linhas.** O que derruba a produção são manchas compactas no mapa de vegetação. Linhas finas são ruído. Um filtro morfológico (top-hat) entra como canal extra da CNN e separa os dois casos.
+O erro é o RMSE, um erro típico que pesa mais os erros grandes.
 
-![Mapa original, manchas e linhas, e só manchas](docs/mapa.png)
+| Cultura | Produtividade média (t/ha) | Erro da rede | Erro do LightGBM | Variação explicada pela rede |
+|---|---:|---:|---:|---:|
+| Milho | 5,2 | 0,53 | 0,64 | 88% |
+| Soja | 1,9 | 0,27 | 0,37 | 90% |
+| Trigo | 2,3 | 0,24 | 0,32 | 84% |
 
-**3. Usar uma rede com memória na chuva.** O efeito da água é acumulado. Trocar a CNN de uma dimensão por uma GRU levou o erro de 0,40 para 0,38.
+## O que os dados mostram
 
-## Arquitetura
+**A chuva conta a partir do plantio.** Pela semana do calendário, a relação com a produtividade é fraca, porque cada área é plantada em uma data. Contada a partir do plantio, ela aparece, mais forte entre 2 e 11 semanas depois. Sem esse alinhamento, o erro do LightGBM sobe de 0,48 para 0,53.
+
+![Relação entre a chuva de cada semana e a produtividade, pelo calendário e pelo plantio](figuras/chuva.png)
+
+**Manchas com pouca vegetação custam caro.** Na soja, as áreas sem manchas no mapa produzem em média 2,4 t/ha, e as que têm cinco ou mais, 1,3.
+
+![Produtividade média conforme o número de manchas no mapa, por cultura](figuras/manchas.png)
+
+**Linhas finas no mapa não atrapalham a produção.** O mapa também tem riscos claros de um pixel de largura, que confundem um modelo que só mede quanto do mapa está ralo. Com cultura, região, solo e adubo iguais, mais manchas acompanham uma produção menor, e mais linhas, não. Um filtro separa os dois casos: ele marca o que tem menos vegetação que o entorno e depois apaga o que é estreito demais. O exemplo abaixo é fictício.
+
+![Mapa fictício com duas manchas e uma linha, antes e depois do filtro](figuras/mapa.png)
+
+**Cada fonte acrescenta informação.** Erro do LightGBM, antes do ajuste, conforme recebe mais dados:
+
+| Informação usada | Erro (t/ha) |
+|---|---:|
+| Só a cultura (média) | 1,09 |
+| Dados da lavoura | 0,81 |
+| Lavoura e chuva | 0,68 |
+| Lavoura e mapa | 0,65 |
+| Lavoura, chuva e mapa | 0,48 |
+
+## Como foi feito
 
 ```text
-tabela  -> MLP + embeddings de cultura e região ------+
-chuva   -> alinhada ao plantio + máscara -> GRU ------+-> concatenação -> MLP -> t/ha
-mapa    -> 3 canais (original e top-hats) -> CNN -----+
+tabela  -> camadas densas ----------------------------+
+chuva   -> alinhada ao plantio -> GRU ----------------+-> camadas densas -> t/ha
+mapa    -> original + 2 filtros -> CNN ---------------+
 ```
 
-- Aumento de dados no mapa com rotações, espelhos e linhas falsas, para a rede aprender a ignorá-las.
-- AdamW com OneCycle, média de sementes e de 5 partes da validação cruzada.
-- Combinação final de redes com pesos não negativos (NNLS).
+1. **Tabela.** Cultura, região, solo, área, adubo, semana do plantio e irrigação passam por camadas densas, as mais simples de uma rede.
+2. **Chuva.** Uma GRU, rede que lê a série semana a semana e guarda memória, acumula a água desde o plantio.
+3. **Mapa.** Uma CNN, rede própria para imagens, lê o mapa de 16 por 16 pixels e as duas versões filtradas. No treino, os mapas são girados, espelhados e recebem linhas finas desenhadas ao acaso, para a rede aprender a ignorá-las.
+4. **Validação.** Os dados foram divididos em cinco partes. Cada uma foi prevista pela média de três redes treinadas só com as outras quatro.
+5. **Comparação.** O LightGBM recebeu as mesmas informações já resumidas (somas de chuva depois do plantio, medidas das manchas). Para a comparação ser justa, 16 configurações dele foram testadas, e a melhor virou a referência.
 
-## Experimentos
-
-| Modelo | RMSE (t/ha) |
+| Modelo | Erro (t/ha) |
 |---|---:|
 | Média da cultura | 1,091 |
-| LightGBM, variáveis simples | 0,548 |
-| LightGBM, com morfologia do mapa | 0,481 |
-| Rede, CNN na chuva + morfologia + aumento de dados | 0,398 |
-| Rede, GRU de 2 camadas | 0,380 |
-| **Rede, GRU de 2 camadas + morfologia + aumento de dados** | **0,379** |
-| Combinação de 5 redes + LightGBM | 0,378 |
+| LightGBM, sem as medidas das manchas | 0,550 |
+| LightGBM, com as medidas das manchas | 0,483 |
+| LightGBM ajustado, média de 3 modelos | 0,473 |
+| Rede, com convoluções na chuva | 0,398 |
+| Rede, sem os filtros do mapa | 0,380 |
+| Rede completa, com GRU na chuva | 0,379 |
 
-Validação cruzada de 5 partes nos 16 mil talhões de treino. Atenção (transformer) na chuva e BatchEnsemble foram testados e não melhoraram o resultado.
+- **A GRU fez diferença.** Trocar as convoluções por ela na chuva reduziu o erro de 0,40 para 0,38, com intervalo de 95% de 0,017 a 0,022 t/ha para o ganho.
+- **Os filtros do mapa ajudam o LightGBM, não a rede.** Eles levam o LightGBM de 0,55 para 0,48. Na rede, o ganho (0,380 para 0,379) é do tamanho da variação entre dois treinos da mesma rede (0,379 e 0,381): a CNN aprende a reconhecer manchas sozinha.
+- **Combinar modelos não compensa.** Juntar quatro redes e o LightGBM dá 0,378.
+- **O intervalo de 95% da vantagem sobre o LightGBM** vai de 19% a 21%.
 
-## Rodar
+## Limites
 
-Os dados são da disciplina de Laboratório de Estatística Aplicada (UFSCar, 2026) e não estão no repositório. Com `treino.csv` e `teste.csv` em `dados/safra/`:
+- **Os dados parecem simulados.** São da disciplina de Laboratório de Estatística Aplicada (UFSCar, 2026), que não informa a origem. O adubo se distribui por igual entre 0 e 320 kg/ha, a chuva de cada região segue uma onda regular e a produtividade nunca é menor que 0,1. Em lavouras reais o erro tende a ser maior.
+- **Não há ano nem fazenda na base.** Não dá para testar uma safra futura. O teste mais próximo foi prever regiões inteiras fora do treino: o erro do LightGBM foi de 0,48 para 0,52 t/ha.
+- **A versão final foi escolhida nessa mesma validação**, entre cerca de 20 testadas, o que pode deixar o erro um pouco otimista. Refazendo a escolha entre as versões guardadas sem olhar a parte avaliada, o erro continua em 0,379.
+- **São associações.** A curva de adubo do painel mostra o padrão da base, não uma recomendação de dose.
+- **O erro varia com a cultura.** Em toneladas ele é maior no milho, que produz mais. Em proporção, é maior na soja.
+
+## Como rodar
+
+Os dados não podem ser publicados. Sem eles, dá para usar o painel, os testes e as figuras:
 
 ```bash
-pip install -r requirements.txt
-python referencia_lightgbm.py --simples   # LightGBM com variáveis simples
-python referencia_lightgbm.py             # LightGBM com morfologia
-python rede.py --partes 1                 # 1 das 5 partes da rede (cerca de 40 min em CPU)
-python rede.py --sementes 3               # validação cruzada completa (GPU recomendada)
-python combinar.py                        # combina a rede com o LightGBM
+pip install -r requirements.txt pytest
+python -m pytest testes               # usa áreas inventadas
+python figuras.py                     # refaz as figuras a partir das médias em docs/resultados.json
+python -m http.server -d docs         # painel em http://localhost:8000
 ```
 
-Os testes usam dados sintéticos e rodam sem a base:
+Com `treino.csv` e `teste.csv` em `dados/safra/`:
 
 ```bash
-pip install pytest
-python -m pytest testes
+python referencia_lightgbm.py --simples   # LightGBM sem as medidas das manchas
+python referencia_lightgbm.py             # LightGBM com as medidas das manchas
+python estudos.py                         # ajuste do LightGBM, fontes, calendário e regiões novas
+python rede.py --sementes 3               # validação completa da rede (GPU recomendada)
+python rede.py --sementes 3 --variante chuva_cnn
+python rede.py --sementes 3 --variante mapa_simples
+python rede.py --sementes 3 --primeira-semente 10 --nome completa_outras_sementes
+python exportar_modelo.py                 # grava a rede para o navegador
+python avaliar.py                         # compara tudo e grava docs/resultados.json
 ```
+
+Sem GPU, `python rede.py --partes 1` treina uma das cinco partes em cerca de 40 minutos. É a rede usada no painel.
 
 | Arquivo | Conteúdo |
 |---|---|
-| `dados.py` | Leitura, alinhamento da chuva ao plantio e canais morfológicos do mapa |
-| `rede.py` | Arquitetura, aumento de dados, treino e validação cruzada |
-| `referencia_lightgbm.py` | Referência com LightGBM, simples e com morfologia |
-| `combinar.py` | Combinação dos modelos com pesos não negativos |
-| `testes/` | Testes do alinhamento, da morfologia e da rede |
+| `dados.py` | Leitura, alinhamento da chuva ao plantio e escalas |
+| `rede.py` | Rede, filtros do mapa, treino e validação cruzada |
+| `referencia_lightgbm.py`, `estudos.py` | Modelo de comparação e estudos |
+| `avaliar.py`, `figuras.py` | Números e figuras deste texto |
+| `exportar_modelo.py`, `docs/` | Rede para o navegador e painel |
+| `testes/` | Testes da rede, do painel e dos números deste texto |
+
+**Ferramentas:** Python (PyTorch, LightGBM, pandas, SciPy, scikit-learn) e JavaScript no painel.
 
 <details>
 <summary>English summary</summary>
 
-Multimodal PyTorch network that predicts crop yield for 16,000 plots from tabular data, weekly rainfall and a vegetation map. It reaches an RMSE of 0.38 t/ha in 5-fold cross-validation, 21% lower than the best LightGBM, and explains 96% of the variation. Three ideas made the difference: aligning rainfall to the planting week, feeding the CNN morphological channels that separate compact damage from thin lines, and using a GRU to accumulate water over time.
+A PyTorch network that estimates crop yield (tonnes per hectare) for 16,000 corn, soybean and wheat plots from three kinds of data: a table, a weekly rainfall series and a 16x16 vegetation map.
+
+- In 5-fold cross-validation it reaches an RMSE of 0.38 t/ha, 20% lower than the best LightGBM. Predicting the crop average gives 1.09.
+- Crop type alone explains 66% of the variation. The network explains 88% of what is left.
+- Rainfall matters when counted from planting, mostly from week 2 to week 11. Compact bare patches on the map lower yield, thin lines do not.
+- Replacing 1D convolutions with a GRU on the rainfall series lowered the error from 0.40 to 0.38. Hand-made patch filters helped LightGBM but not the network, which learns them by itself.
+
+The data comes from a university course and looks simulated, so expect a larger error on real fields. The [interactive page](https://arthurgoon.github.io/safra-multimodal/) (in Portuguese) runs the network in the browser on fictional plots.
 
 </details>

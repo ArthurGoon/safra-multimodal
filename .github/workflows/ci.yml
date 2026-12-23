@@ -12,5 +12,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - run: pip install numpy pandas scikit-learn pytest
+      - run: pip install -r requirements.txt pytest ruff==0.17.8
+      - run: ruff check .
       - run: python -m pytest -q testes
+      - run: for f in docs/*.js; do node --check "$f"; done
