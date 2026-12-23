@@ -1,7 +1,7 @@
 """Referência com LightGBM: resumos da chuva alinhada ao plantio e medidas morfológicas do mapa.
 
     python referencia_lightgbm.py            # com morfologia (0,481 t/ha)
-    python referencia_lightgbm.py --simples  # sem morfologia (0,547 t/ha)
+    python referencia_lightgbm.py --simples  # sem morfologia (0,548 t/ha)
 """
 
 import argparse
