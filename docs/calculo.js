@@ -1,0 +1,50 @@
+// Previsão de um talhão fictício e peso de cada fonte na diferença para o talhão típico.
+import { desenharMapa } from "./talhao.js";
+
+/** Guarda os resumos já calculados de cada fonte, porque só uma muda por vez. */
+export class Calculadora {
+  constructor(rede) {
+    this.rede = rede;
+    this.guardados = new Map();
+  }
+
+  lembrar(chave, conta) {
+    if (!this.guardados.has(chave)) {
+      if (this.guardados.size > 200) this.guardados.clear();
+      this.guardados.set(chave, conta());
+    }
+    return this.guardados.get(chave);
+  }
+
+  prever(t) {
+    const { cultura, regiao, solo, area, adubo, semana, irrigado, chuva, manchas, linhas } = t;
+    const tabela = this.rede.resumoTabela({ cultura, regiao, solo, area, adubo, semana, irrigado });
+    const agua = this.lembrar(`c${JSON.stringify([cultura, semana, chuva])}`, () => this.rede.resumoChuva(chuva, semana, cultura));
+    const mapas = this.lembrar(`m${JSON.stringify([solo, manchas, linhas])}`, () => this.rede.resumoMapa(desenharMapa(solo, manchas, linhas)));
+    return this.rede.juntar(cultura, tabela, agua, mapas);
+  }
+}
+
+const FONTES = {
+  lavoura: ["solo", "adubo", "irrigado"],
+  chuva: ["semana", "chuva"],
+  mapa: ["manchas", "linhas"],
+};
+
+/** Valor de Shapley de cada fonte: média da mudança que ela causa em todas as ordens possíveis. */
+export function contribuicoes(calculo, atual, referencia) {
+  const nomes = Object.keys(FONTES), previsto = [];
+  for (let quais = 0; quais < 8; quais++) {
+    const misto = { ...referencia };
+    nomes.forEach((nome, k) => {
+      if (quais & (1 << k)) for (const campo of FONTES[nome]) misto[campo] = atual[campo];
+    });
+    previsto.push(calculo.prever(misto));
+  }
+  const partes = Object.fromEntries(nomes.map((nome, k) => {
+    const eu = 1 << k, [a, b] = [0, 1, 2].filter((i) => i !== k).map((i) => 1 << i);
+    const ganho = (outros) => previsto[outros | eu] - previsto[outros];
+    return [nome, ganho(0) / 3 + (ganho(a) + ganho(b)) / 6 + ganho(a | b) / 3];
+  }));
+  return { atual: previsto[7], referencia: previsto[0], partes };
+}
