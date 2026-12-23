@@ -1,7 +1,4 @@
 dados/
-res/
-res_local/
-*.npy
-*.pkl
+resultados/
 __pycache__/
-submissao*.csv
+.pytest_cache/

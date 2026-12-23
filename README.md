@@ -1,5 +1,7 @@
 # Previsão de safra com redes neurais
 
+[![CI](https://github.com/ArthurGoon/safra-multimodal/actions/workflows/ci.yml/badge.svg)](https://github.com/ArthurGoon/safra-multimodal/actions/workflows/ci.yml)
+
 Rede neural multimodal em PyTorch que estima a produtividade (toneladas por hectare) de 16 mil talhões (áreas de plantio) de milho, soja e trigo a partir de três tipos de dado: uma tabela, a série semanal de chuva e um mapa de vegetação.
 
 ![Erro de cada modelo](docs/comparacao.png)
@@ -50,17 +52,27 @@ Os dados são da disciplina de Laboratório de Estatística Aplicada (UFSCar, 20
 
 ```bash
 pip install -r requirements.txt
-python lightgbm_morfologia.py                 # referência com LightGBM
-python safra_nn.py --folds 1 --variante '{"chuva_arq": "gru", "lr": 0.001}'  # teste rápido da rede
-python safra_final.py                         # treino completo e combinação (GPU recomendada)
+python referencia_lightgbm.py --simples   # LightGBM com variáveis simples
+python referencia_lightgbm.py             # LightGBM com morfologia
+python rede.py --partes 1                 # teste rápido da rede, com 1 das 5 partes
+python rede.py --sementes 3               # validação cruzada completa (GPU recomendada)
+python combinar.py                        # combina a rede com o LightGBM
+```
+
+Os testes usam dados sintéticos e rodam sem a base:
+
+```bash
+pip install pytest
+python -m pytest testes
 ```
 
 | Arquivo | Conteúdo |
 |---|---|
-| `safra_base.py` | Leitura dos dados, alinhamento da chuva e variáveis do LightGBM |
-| `safra_nn.py` | Arquitetura, aumento de dados, treino e validação cruzada |
-| `lightgbm_morfologia.py` | Referência com variáveis morfológicas |
-| `safra_final.py` | Treino final e combinação dos modelos |
+| `dados.py` | Leitura, alinhamento da chuva ao plantio e canais morfológicos do mapa |
+| `rede.py` | Arquitetura, aumento de dados, treino e validação cruzada |
+| `referencia_lightgbm.py` | Referência com LightGBM, simples e com morfologia |
+| `combinar.py` | Combinação dos modelos com pesos não negativos |
+| `testes/` | Testes do alinhamento, da morfologia e da rede |
 
 <details>
 <summary>English summary</summary>
