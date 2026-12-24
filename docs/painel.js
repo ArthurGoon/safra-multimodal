@@ -76,8 +76,11 @@ function receber(r) {
     if (mostrado) alvoNumero = r.atual;
     return acordar();
   }
-  if (r.tipo === "secas") secas = { ...r, de: semASeca() };
-  else {
+  if (r.tipo === "secas") {
+    const de = semASeca();
+    if (!r.completa && secas?.completa && secas.de === de) return; // só a seca andou: a curva completa continua valendo
+    secas = { ...r, de };
+  } else {
     resposta = r;
     alvoNumero = r.semExemplo ? null : r.atual;
     if (!mostrado && alvoNumero) mostrado = alvoNumero;
@@ -140,7 +143,7 @@ function contarSeca() {
   const { pior, semSeca } = livre;
   if (pior.esta < 0.25) {
     t.textContent = estado.irrigado ? "Com irrigação, a seca quase não muda a previsão"
-      : aguaNaJanela(estado.chuva, estado.semana) < 200 ? `Plantando na ${estado.semana}ª semana já falta água, e mais uma seca pesa pouco` // a perda já aconteceu
+      : aguaNaJanela(estado.chuva, estado.semana) < 200 ? `Na ${estado.semana}ª semana já falta água: outra seca pesa pouco` // a perda já aconteceu
         : `Plantando na ${estado.semana}ª semana, a seca quase não muda a previsão`;
   }
   else if (estado.irrigado) t.textContent = `Com irrigação, a pior seca tira ${num(pior.esta)}\u00a0t/ha${pior.outra === null || pior.outra < pior.esta + 0.1 ? "" : `, e não ${num(pior.outra)}`}`;
