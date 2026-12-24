@@ -19,8 +19,12 @@ const RAIO = 0.2, PINCEIS = { falha: [1, 0.72, 0.5], risco: [1, 0.95, 0.75], cur
 function mudar(novo, aviso) {
   estado = { ...estado, ...novo };
   terra.alvo = desenharMapa(estado.solo, estado.manchas, estado.linhas);
+  terra.alvoLiso = desenharMapa(estado.solo, estado.manchas, []);
+  terra.riscos = estado.linhas.map(([a, b, c, d]) => [(b + 0.5) / 8 - 1, 1 - (a + 0.5) / 8, (d + 0.5) / 8 - 1, 1 - (c + 0.5) / 8]);
+  terra.plantar(estado.cultura);
   enviar?.(++pedido, estado);
   arrumarControles();
+  if (dados) contarSeca();
   sujo = true;
   if (aviso) $("leitura-mapa").textContent = aviso;
   acordar();
@@ -67,6 +71,10 @@ function chuvaPequena() {
 // ---------- a rede respondeu ----------
 function receber(r) {
   if (r.pedido !== pedido) return;
+  if (r.tipo === "previa") {
+    if (mostrado) alvoNumero = r.atual;
+    return acordar();
+  }
   if (r.tipo === "secas") secas = r;
   else {
     resposta = r;
@@ -94,17 +102,19 @@ function contar(r) {
   const { atual, referencia, partes } = r, erro = dados.culturas[nome].erro_90_painel, n = estado.manchas.length, riscos = estado.linhas.length;
   const faixa = `Em 9 de cada 10 talhões de ${nome}, o colhido fica a até ${num(erro)} t/ha do previsto.`;
   const efeito = [];
-  if (n) efeito.push(`${n === 1 ? "A falha tira" : `As ${n} falhas tiram`} ${num(Math.max(0, r.semFalhas - atual))} t/ha`);
-  if (riscos) efeito.push(`${riscos === 1 ? "o risco" : `os ${riscos} riscos`}, ${num(Math.max(0, r.semRiscos - atual))}`);
+  if (n) efeito.push(`${n === 1 ? "A falha tira" : `As ${n} falhas tiram`} ${num(Math.max(0, r.semFalhas - atual))} t/ha${n < MAX_MANCHAS && !riscos ? " (o talhão típico já tem duas)" : ""}`);
+  const muda = r.atual - r.semRiscos, doRisco = Math.abs(muda) < 0.05 ? `não ${riscos === 1 ? "muda" : "mudam"} nada` : `${riscos === 1 ? "muda" : "mudam"} a conta em ${comSinal(muda)}`;
+  if (riscos) efeito.push(`${riscos === 1 ? "o risco" : `os ${riscos} riscos`} ${doRisco}`);
   let texto = efeito.length ? `${efeito.join("; ")}. ` : "Nenhuma falha no mapa. ";
-  if (riscos && !n) texto = `${riscos === 1 ? "O risco tira" : `Os ${riscos} riscos tiram`} ${num(Math.max(0, r.semRiscos - atual))} t/ha. `;
+  if (riscos && !n) texto = `${riscos === 1 ? "O risco" : `Os ${riscos} riscos`} ${doRisco}${/\d/.test(doRisco) ? " t/ha" : ""}. `;
   if (riscos) texto += "A rede treinou com riscos ao acaso e aprendeu a quase ignorá-los.";
   else texto += faixa;
-  if (n >= MAX_MANCHAS) texto = `${efeito.join("; ")}. O pincel para em sete: a base quase não tem talhão com mais falhas.`;
+  if (n >= MAX_MANCHAS) texto = `${efeito.join("; ")}. A base quase não tem talhão com mais de sete: na próxima, a mais antiga se recupera.`;
   $("leitura-mapa").textContent = texto;
   const d = atual - referencia;
   todos("[data-variacao]").forEach((e) => (e.textContent = `${Math.abs(d) < 0.05 ? "Igual ao" : `${pct(Math.abs(d) / referencia)} ${d > 0 ? "acima" : "abaixo"} do`} talhão típico de ${nome}. ${faixa}`));
   $("v-tipico").textContent = num(referencia);
+  $("tipico-chao").textContent = `o típico rende ${num(referencia)}`;
 
   const [maior] = FONTES.map((f) => [f, partes[f]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   const quem = { lavoura: "o solo e o adubo", chuva: "a chuva", mapa: "o mapa" }[maior[0]];
@@ -120,21 +130,21 @@ function contar(r) {
 }
 
 function contarSeca() {
-  const p = $("leitura-seca"), t = $("t2"), livre = secas?.pedido === pedido && secas.completa ? secas : secas;
+  const p = $("leitura-seca"), t = $("t2"), livre = secas;
   if (!livre || livre.semSeca === null) return (t.textContent = "Quase não choveu depois do plantio");
   const { pior, semSeca } = livre;
-  t.textContent = estado.irrigado
-    ? `Com irrigação, a pior seca tira ${num(pior.esta)} t/ha${pior.outra === null ? "" : `, e não ${num(pior.outra)}`}`
-    : `A mesma seca tira ${num(pior.esta)} t/ha ou nada. Depende da semana`;
+  if (pior.esta < 0.25) t.textContent = estado.irrigado ? "Com irrigação, a seca quase não muda a previsão" : `Plantando na ${estado.semana}ª semana, a seca quase não muda a previsão`;
+  else if (estado.irrigado) t.textContent = `Com irrigação, a pior seca tira ${num(pior.esta)} t/ha${pior.outra === null ? "" : `, e não ${num(pior.outra)}`}`;
+  else t.textContent = `A mesma seca tira ${num(pior.esta)} t/ha ou nada. Depende da semana`;
   if (estado.seca === null) return (p.textContent = "Ligue a seca e arraste pelas semanas para achar a hora em que a água faz falta.");
   const agora = livre.secas[estado.seca], tirou = Math.round(estado.chuva.slice(estado.seca, estado.seca + SECA).reduce((a, b) => a + b, 0));
   const depois = estado.seca + SECA < estado.semana ? "Acaba antes do plantio." : estado.seca >= estado.semana + 11 ? "A lavoura já passou da hora em que mais precisa de água." : "";
-  p.innerHTML = agora == null ? "" : `Seca da ${estado.seca + 1}ª à ${estado.seca + SECA}ª semana: ${tirou} mm de chuva a menos e <b>${num(Math.max(0, semSeca - agora))}\u00a0t/ha</b> perdidas. ${depois}`;
+  p.innerHTML = agora == null ? "" : `Seca da ${estado.seca + 1}ª à ${estado.seca + SECA}ª semana: ${tirou} mm de chuva a menos e <b>${semSeca - agora < 0.05 ? "nada" : `${num(semSeca - agora)}\u00a0t/ha`}</b> ${semSeca - agora < 0.05 ? "perdido" : "perdidas"}. ${depois}`;
 }
 
 function escreverNumero() {
   const texto = alvoNumero === null ? "?" : num(mostrado);
-  if (texto === escreverNumero.antes) return;
+  if (texto === escreverNumero.antes || !mostrado) return;
   escreverNumero.antes = texto;
   $("numero-chao").textContent = texto;
   for (const e of todos("[data-previsao]")) e.textContent = texto;
@@ -148,18 +158,19 @@ let pincel = "falha", riscando = null, antesDoToque = null, tocou = false;
 const celula = ([x, y]) => [(1 - y) * 8 - 0.5, (x + 1) * 8 - 0.5];
 const dentro = (q) => q && Math.max(Math.abs(q[0]), Math.abs(q[1])) < 0.985;
 
-function pintar(q, arrastando) {
+function pintar(q, arrastando, com = pincel) {
   const [i, j] = celula(q).map((v) => limitar(v, 0, LADO - 1));
-  if (pincel === "falha") {
-    if (estado.manchas.length >= MAX_MANCHAS || estado.manchas.some(([a, b]) => Math.hypot(a - i, b - j) < ENTRE_MANCHAS)) return;
-    mudar({ manchas: [...estado.manchas, [i, j]] });
-  } else if (pincel === "cura") {
+  if (com === "falha") {
+    const longe = estado.manchas.filter(([a, b]) => Math.hypot(a - i, b - j) >= ENTRE_MANCHAS);
+    if (arrastando && longe.length < estado.manchas.length) return;
+    // um toque ao lado de uma falha traz a falha para o lugar do toque
+    mudar({ manchas: [...longe, [i, j]].slice(-MAX_MANCHAS) }); // passou do limite, a mais antiga se recupera
+  } else if (com === "cura") {
     const manchas = estado.manchas.filter(([a, b]) => Math.hypot(a - i, b - j) > 2.2), linhas = estado.linhas.filter((l) => distancia(i, j, ...l) > 1.4);
     if (manchas.length !== estado.manchas.length || linhas.length !== estado.linhas.length) mudar({ manchas, linhas });
   } else if (!arrastando) {
     // um toque só também risca, em uma direção nova a cada vez
-    riscando = estado.linhas.length < MAX_LINHAS ? { inicio: [i, j], outras: estado.linhas } : null;
-    if (!riscando) return ($("leitura-mapa").textContent = "Quatro riscos já bastam. Use Recuperar para apagar.");
+    riscando = { inicio: [i, j], outras: estado.linhas.slice(1 - MAX_LINHAS) };
     const angulo = 0.5 + 1.1 * estado.linhas.length, di = 5.5 * Math.sin(angulo), dj = 5.5 * Math.cos(angulo);
     mudar({ linhas: [...riscando.outras, [i - di, j - dj, i + di, j + dj]] });
   } else if (riscando) {
@@ -168,12 +179,12 @@ function pintar(q, arrastando) {
   }
 }
 
-function moverPincel(q) {
+function moverPincel(q, com = pincel) {
   const p = terra.pincel, onde = dentro(q);
   if (onde) [p.x, p.y] = q;
   p.alvo = onde ? 1 : 0;
-  p.raio = pincel === "risco" ? 0.07 : RAIO;
-  p.cor = PINCEIS[pincel];
+  p.raio = com === "risco" ? 0.07 : RAIO;
+  p.cor = PINCEIS[com];
   tela0.classList.toggle("pinta", onde);
   acordar();
 }
@@ -223,25 +234,32 @@ function tocar() {
 }
 
 async function demonstrar() {
-  await espera(1300);
+  while (chegada < 1) await espera(50);
+  await espera(250);
   if (tocou || cena() > 0.3) return;
   demonstrando = true;
-  const caminho = [[0.9, 0.9], [0.62, 0.55], [0.1, 0.12], [-0.45, -0.2], [0.02, -0.66]], falhas = [[0.62, 0.55], [-0.45, -0.2], [0.02, -0.66]];
-  const inicio = performance.now(), dura = 3400;
-  while (demonstrando) {
-    const t = (performance.now() - inicio) / dura;
-    if (t >= 1) break;
-    const s = suave(t) * (caminho.length - 1), k = Math.min(caminho.length - 2, Math.floor(s)), f = s - k;
-    const q = [0, 1].map((e) => caminho[k][e] + (caminho[k + 1][e] - caminho[k][e]) * f);
-    moverPincel(q);
-    if (falhas.length && Math.hypot(q[0] - falhas[0][0], q[1] - falhas[0][1]) < 0.07) pintar(falhas.shift(), true);
-    await espera(16);
-  }
-  if (demonstrando) { demonstrando = false; moverPincel(null); $("convite").style.opacity = 1; }
+  const passar = async (com, caminho, alvos, dura) => {
+    for (const inicio = performance.now(); demonstrando;) {
+      const t = (performance.now() - inicio) / dura;
+      if (t >= 1) break;
+      const s = suave(t) * (caminho.length - 1), k = Math.min(caminho.length - 2, Math.floor(s)), f = s - k;
+      const q = [0, 1].map((e) => caminho[k][e] + (caminho[k + 1][e] - caminho[k][e]) * f);
+      moverPincel(q, com);
+      if (alvos.length && Math.hypot(q[0] - alvos[0][0], q[1] - alvos[0][1]) < 0.07) pintar(alvos.shift(), true, com);
+      await espera(16);
+    }
+  };
+  // abre três falhas e depois recupera duas: a previsão desce e volta
+  const [a, b, c] = [[0.62, 0.55], [-0.45, -0.2], [0.02, -0.66]];
+  await passar("falha", [[0.9, 0.9], a, [0.1, 0.12], b, c], [a, b, c], 3400);
+  await espera(900);
+  await passar("cura", [c, [-0.3, -0.5], b, [-0.8, 0.1]], [c, b], 1700);
+  if (demonstrando) { demonstrando = false; moverPincel(null); }
 }
 
 /** Na segunda cena, a seca atravessa a estação uma vez e para na pior semana. */
 let varreu = false, varrendo = false, descobertas = new Set();
+const piorSeca = () => secas.secas.reduce((m, v, k, l) => (v !== null && (l[m] === null || v < l[m]) ? k : m), 0);
 async function varrer() {
   varreu = varrendo = true;
   if (estado.seca === null) {
@@ -252,7 +270,7 @@ async function varrer() {
       await espera(70);
     }
     if (varrendo && secas?.semSeca) {
-      const pior = secas.secas.reduce((m, v, k, l) => (v !== null && (l[m] === null || v < l[m]) ? k : m), 0);
+      const pior = piorSeca();
       for (let k = 30; k >= pior && varrendo; k--) { moverSeca(k); await espera(45); }
     }
   }
@@ -261,7 +279,11 @@ async function varrer() {
   acordar();
 }
 const pararVarredura = () => { varrendo = false; varreu = sujo = true; };
-function pararComSeca() { varreu = true; if (estado.seca === null) mudar({ seca: 13 }); }
+async function pararComSeca() {
+  varreu = true;
+  while (!secas?.completa) await espera(50);
+  if (estado.seca === null) mudar({ seca: piorSeca() });
+}
 
 function moverSeca(inicio) {
   descobertas.add(inicio + 2);
@@ -312,6 +334,8 @@ function ligarEstacao() {
 }
 
 // ---------- câmera ----------
+const LONGE = { x: -1, y: -8.4, alt: 2.1, inclina: 0.27, rumo: -0.35, foco: 1.05, sx: 0, sy: 0 };
+let chegada = 0;
 const cenas = todos(".cena"), campos = todos("[data-campo]"), estreita = () => innerWidth <= 900;
 
 /** Em que cena a pessoa está, de 0 a 2, com frações durante a travessia. */
@@ -339,19 +363,27 @@ function apontar(s) {
   const k = Math.min(1, Math.floor(s)), f = suave(s - k), a = vista(k), b = vista(k + 1), v = {};
   for (const c in a) v[c] = a[c] + (b[c] - a[c]) * f;
   terra.mirar(v);
+  if (chegada < 1) { // a página abre no horizonte e desce até o talhão
+    const c = terra.camera, q = suave(chegada);
+    for (const k in LONGE) c[k] = k === "alt" ? LONGE.alt ** (1 - q) * c.alt ** q : LONGE[k] + (c[k] - LONGE[k]) * q;
+  }
   const chove = Math.max(0, 1 - Math.abs(s - 1) * 2.2), agua = comSeca(estado.chuva, estado.seca).reduce((x, y) => x + y, 0) / 1250;
   Object.assign(terra.clima, { foco: s <= 1 ? 0.8 * suave(s) : 0.8 + 0.2 * f, pixels: suave((s - 1.35) / 0.6), chuva: chove * limitar(agua, 0.15, 1) * 0.8 });
-  const chao = $("no-chao"), some = 1 - suave(s * 3);
+  const chao = $("no-chao"), some = 1 - suave(s * (estreita() ? 8 : 3));
   chao.style.opacity = some;
   chao.style.visibility = some > 0.01 ? "" : "hidden";
   if (some > 0.01) {
-    const m = estreita() ? [[-0.78, -1.2], 0.00155] : [[-0.80, -1.17], 0.00172];
+    const m = estreita() ? [[-0.78, -1.19], 0.00142] : [[-0.80, -1.17], 0.00172];
     chao.style.transform = `matrix3d(${terra.matriz(...m).map((x) => x.toFixed(5)).join()})`;
   }
   $("veu").style.opacity = 1 - suave(s * 1.6);
-  const c = terra.pincel.forca < 0.02 && !tocou ? terra.naTela(-0.1, -0.35) : [terra.camera.sx, 0];
+  // no caminho entre duas cenas o talhão se apaga, para não atropelar os textos que passam por cima
+  const meio = f * (1 - f) * 4;
+  tela0.style.opacity = 1 - (k === 1 ? 0.88 : estreita() ? 0.7 : 0.35) * suave(meio * 1.5);
+  const c = terra.naTela(-0.1, -0.35);
   $("convite").style.transform = `translate(${c[0]}px, ${c[1]}px) translate(-50%, -50%)`;
-  if (s > 0.25) $("convite").style.opacity = 0;
+  if (chegada === 1 && !tocou && s < 0.01) $("convite").style.opacity = 1;
+  if (s >= 0.01) $("convite").style.opacity = 0;
   $("placar").classList.toggle("ligado", s > 0.6);
 }
 
@@ -376,6 +408,7 @@ function quadro(agora) {
   }
   escreverNumero();
   const s = cena();
+  chegada = parado ? 1 : Math.min(1, chegada + dt / (tocou || s > 0.02 ? 0.5 : 2.7)); // qualquer gesto apressa a chegada
   const p = terra.pincel, pv = terra.clima;
   p.forca += ((p.alvo ?? 0) - p.forca) * (1 - Math.exp(-rapido * 12));
   pv.pivo += ((estado.irrigado ? 1 : 0) - pv.pivo) * (1 - Math.exp(-rapido * 4));
@@ -428,7 +461,8 @@ async function iniciar() {
   for (const b of todos("[data-recomecar]")) b.addEventListener("click", () => { fator = 100; mudar(inicial(estado.cultura)); });
   addEventListener("scroll", acordar, { passive: true });
   new IntersectionObserver(([e]) => { visivel = e.isIntersecting; acordar(); }).observe($("voo"));
-  terra.mapa = desenharMapa(estado.solo, estado.manchas, estado.linhas);
+  terra.mapa = desenharMapa(estado.solo, estado.manchas, []);
+  terra.liso = terra.mapa.slice();
   mudar({});
 
   const [descricao, pesos, numeros] = await Promise.all([
@@ -445,7 +479,6 @@ async function iniciar() {
   enviar = await contratar(descricao, pesos, dados.chuva_comum[0]);
   mudar({});
   if (!semMovimento.matches) demonstrar();
-  else $("convite").style.opacity = 1;
 }
 
 iniciar().catch((erro) => {

@@ -93,8 +93,9 @@ export class Rio {
     ctx.globalAlpha = 1;
     if (largo) {
       const rotulo = (texto, nome, x, y, cor) => {
-        escrever(ctx, texto, x, y, { cor, tamanho: 34, peso: 700, fonte: "Adventor" });
-        escrever(ctx, nome, x + 2, y - 36, { tamanho: 16 });
+        const w = escrever(ctx, texto, x, y, { cor, tamanho: 34, peso: 700, fonte: "Adventor" });
+        if (y < 60) escrever(ctx, nome, x + w + 10, y, { tamanho: 16 });
+        else escrever(ctx, nome, x + 2, y - 36, { tamanho: 16 });
       };
       for (const e of vivas) rotulo(`+${num(e.v, 2)}`, NOMES[e.nome], margem + 4, e.y - CURVA - e.v * escala - 12, "#c3d676");
       for (const f of perdas) rotulo(`−${num(-f.v, 2)}`, NOMES[f.nome], X(f.b) + CURVA + 14, f.y + CURVA - 12, COR.barro);

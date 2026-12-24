@@ -26,7 +26,7 @@
   <div class="palco">
     <canvas id="terra" tabindex="0" role="application" aria-describedby="ajuda-terra" aria-label="Talhão visto de cima. Use as setas para mover o pincel e Enter para pintar."></canvas>
     <div class="veu" id="veu"></div>
-    <div class="no-chao" id="no-chao" aria-hidden="true"><b id="numero-chao">6,3</b><span>toneladas<br>por hectare</span></div>
+    <div class="no-chao" id="no-chao" aria-hidden="true"><b id="numero-chao">6,4</b><span>toneladas<br>por hectare<small id="tipico-chao"></small></span></div>
     <p class="convite" id="convite" aria-hidden="true">Passe o pincel na terra</p>
   </div>
   <p class="so-leitor" id="ajuda-terra">Falhas pintadas no talhão mudam a colheita prevista, anunciada a seguir.</p>
@@ -35,19 +35,20 @@
 
   <section class="cena abertura" id="abertura" aria-labelledby="t1">
     <div class="fala">
+      <p class="autor"><a href="https://github.com/ArthurGoon">Arthur Gon</a>, cientista de dados</p>
       <h1 id="t1">Quanto esta lavoura vai render?</h1>
       <p>Talhão é um pedaço da fazenda com uma só cultura. Este é inventado. A rede neural que calcula a colheita é de verdade e roda no seu navegador.</p>
       <noscript><p class="aviso">Esta página precisa de JavaScript. Os resultados também estão no <a href="https://github.com/ArthurGoon/safra-multimodal">repositório do projeto</a>.</p></noscript>
       <p class="aviso" id="falha" hidden>Não foi possível carregar a rede. Recarregue a página ou veja os resultados no <a href="https://github.com/ArthurGoon/safra-multimodal">repositório do projeto</a>.</p>
     </div>
-    <p class="prova">Em 16 mil talhões que ela não viu no treino, errou <b><span data-n="erro">0,38</span> t/ha</b>, <b data-n="reducao">20%</b> menos que o melhor modelo de comparação. <a href="#prova">Ver a prova</a></p>
+    <p class="prova">Em 16 mil talhões que ela não viu no treino, errou <b><span data-n="erro">0,38</span> t/ha</b> em uma colheita média de 3,2. É <b data-n="reducao">20%</b> menos que o LightGBM, o melhor concorrente testado. <a href="#prova">Ver a prova</a></p>
     <div class="campo" data-campo="0"></div>
     <div class="bancada">
       <div class="grupo" role="group" aria-label="Cultura" id="culturas">
         <button type="button" data-cultura="0">Milho</button><button type="button" data-cultura="1">Soja</button><button type="button" data-cultura="2">Trigo</button>
       </div>
       <div class="pinceis" role="group" aria-label="Pincel" id="pinceis">
-        <button type="button" data-pincel="falha"><i class="amostra falha"></i>Abrir falha</button><button type="button" data-pincel="risco"><i class="amostra risco"></i>Riscar</button><button type="button" data-pincel="cura"><i class="amostra cura"></i>Recuperar</button>
+        <button type="button" data-pincel="falha"><i class="amostra falha"></i>Abrir falha</button><button type="button" data-pincel="risco"><i class="amostra risco"></i>Risco fino</button><button type="button" data-pincel="cura"><i class="amostra cura"></i>Recuperar</button>
       </div>
       <p class="leitura" id="leitura-mapa"></p>
     </div>
@@ -72,17 +73,17 @@
       </div>
       <div class="faixa" id="faixa">
         <canvas id="tempo" role="img" aria-label="Chuva por semana e colheita prevista conforme a posição da seca"></canvas>
-        <button type="button" class="alca" id="alca" role="slider" aria-label="Semana em que a seca começa" aria-valuemin="1" aria-valuemax="36"><span>arraste a seca</span></button>
+        <button type="button" class="alca" id="alca" role="slider" aria-label="Semana em que a seca começa" aria-valuemin="1" aria-valuemax="36"><span><i>arraste a </i>seca</span></button>
         <button type="button" class="bandeira" id="bandeira" role="slider" aria-label="Semana do plantio" aria-valuemin="1" aria-valuemax="20"><span>plantio</span></button>
       </div>
-      <p class="nota">Cada monte é a colheita do talhão inteiro se a seca caísse em volta daquela semana. Em barro, o que se perde. A chuva tirada muda de uma semana para outra, mas o vale não vem só disso: no talhão típico de milho, tirar os mesmos 60 mm custa até <b>1,0 t/ha</b> na pior semana e nada da 26ª em diante.</p>
+      <p class="nota">Cada monte é a colheita do talhão inteiro se a seca caísse em volta daquela semana. Em barro, o que se perde.</p>
     </div>
   </section>
 
   <section class="cena rede" id="rede" aria-labelledby="t3">
     <div class="fala">
       <h2 id="t3">De onde vem a diferença</h2>
-      <p>Um talhão típico entra no alto do rio. Cada fonte soma ou tira grãos, e a largura é a colheita. Os canteiros mostram os 64 sinais que a rede calcula para cada fonte: mexa em uma e só o canteiro dela muda.</p>
+      <p>Um talhão típico entra no alto do rio e cada fonte soma ou tira grãos: a largura é a colheita. No caminho, a rede resume cada fonte em 64 sinais, os canteiros. Semente grande é sinal forte; amarela é positivo, de barro é negativo.</p>
     </div>
     <div class="fluxo">
       <div class="fonte" data-fonte="lavoura">
@@ -122,8 +123,8 @@
 </div>
 
 <section class="solo" id="prova" aria-labelledby="t4">
-  <h2 id="t4"></h2>
-  <p class="lide" id="lide-prova"></p>
+  <div class="chamada"><h2 id="t4"></h2>
+  <p class="lide" id="lide-prova"></p></div>
   <svg id="corrida" role="img"></svg>
   <div class="par">
     <div><h3>Do talhão fraco ao forte, a previsão acompanha a colheita</h3>
@@ -135,12 +136,14 @@
   </div>
 </section>
 
+<div class="horizonte"></div>
 <section class="solo fim" aria-labelledby="t5">
   <h2 id="t5">Até onde dá para confiar</h2>
   <div class="colunas">
     <p><b>Os talhões daqui são inventados.</b> A chuva e o mapa são desenhados por fórmula, com médias parecidas com as da base. A base é de uma disciplina da UFSCar (Laboratório de Estatística Aplicada, 2026) e não é publicada.</p>
     <p><b>Os dados parecem simulados.</b> No campo, o erro tende a ser maior. A rede descreve o padrão da base, não prova causa e não recomenda dose de adubo.</p>
     <p id="origem"></p>
+    <p><b>O vale da seca não vem só da quantidade de chuva.</b> No talhão típico de milho, tirar os mesmos 60 mm custa até <b>1,0 t/ha</b> na pior semana e nada da 26ª em diante.</p>
     <p><b>O peso de cada fonte</b> é o valor de Shapley: a média de todas as ordens em que as três podem mudar, do talhão típico (solo 0,55, adubo de 160 kg/ha, plantio na 10ª semana, sem irrigação e com duas falhas) até o seu. As três partes somam exatamente a diferença.</p>
   </div>
   <p class="assina"><a href="https://github.com/ArthurGoon/safra-multimodal">Código, método e resultados completos</a> <span>Arthur Gon</span></p>

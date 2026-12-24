@@ -51,9 +51,9 @@ function corrida(modelos) {
   const [s, L] = tela("corrida", altura), zero = 5, fim = L - (estreita ? 74 : 90), x = (v) => zero + (v / 1.2) * (fim - zero), r = sorteio(9);
   s.setAttribute("aria-label", `Erro típico em toneladas por hectare: ${modelos.map((m) => `${m.nome}, ${num(m.valor, 2)}`).join("; ")}. Menor é melhor.`);
   const palha = svg(svg(s, "defs"), "pattern", { id: "colhido", width: 22, height: 9, patternUnits: "userSpaceOnUse" });
-  svg(palha, "rect", { width: 22, height: 9, fill: "#5d4122" });
-  svg(palha, "line", { x1: 0, x2: 14, y1: 2.5, y2: 2.5, stroke: "#a57f3c", "stroke-width": 1.6 });
-  svg(palha, "line", { x1: 12, x2: 22, y1: 7, y2: 7, stroke: "#8a672f", "stroke-width": 1.6 });
+  svg(palha, "rect", { width: 22, height: 9, fill: "#3a2616" });
+  svg(palha, "line", { x1: 0, x2: 14, y1: 2.5, y2: 2.5, stroke: "#7a5b2b", "stroke-width": 1.6 });
+  svg(palha, "line", { x1: 12, x2: 22, y1: 7, y2: 7, stroke: "#664a24", "stroke-width": 1.6 });
   const carros = modelos.map((m, k) => {
     const y = topo + k * faixa, meio = y + (estreita ? 74 : 60), destaque = k === modelos.length - 1;
     const nome = svg(s, "text", { x: zero + 12, y: y + 22, style: `font-size:${estreita ? 16 : 18}px;font-weight:700` }, m.nome);
@@ -66,8 +66,9 @@ function corrida(modelos) {
       return svg(pes, "ellipse", { cx: px, cy: meio - 20 + r() * 40, rx: 3.4, ry: 1.5 });
     });
     const carro = maquina(s, destaque ? "#6f8f34" : "#8b5a3a");
-    const valor = svg(s, "text", { class: "cheio", y: meio + 13, style: `font-size:${estreita ? 32 : 40}px;fill:${destaque ? COR.trigo : COR.palha};paint-order:stroke;stroke:#1e110b;stroke-width:7px` });
+    const valor = svg(s, "text", { class: "cheio", y: meio + 13, style: `font-size:${estreita ? 32 : 40}px;fill:${destaque ? COR.trigo : COR.palha}` });
     comDica(resta, `${num(m.valor, 3)} t/ha de erro típico`, m.nome);
+    valor.textContent = num(m.valor, 2);
     return (t) => {
       const v = 1.2 + (m.valor - 1.2) * suave(t * (1 + 0.18 * (modelos.length - 1 - k))), px = x(v);
       resta.setAttribute("width", px - zero);
@@ -75,7 +76,6 @@ function corrida(modelos) {
       const cabe = px + 76 + (estreita ? 62 : 80) < L;
       valor.setAttribute("x", cabe ? px + 74 : px - 18);
       valor.setAttribute("text-anchor", cabe ? "start" : "end");
-      valor.textContent = num(v, 2);
       if (t >= 1) lista.forEach((e) => e.removeAttribute("opacity"));
     };
   });
@@ -99,7 +99,7 @@ function corrida(modelos) {
   }, { threshold: 0.35 }).observe(s);
 }
 
-const TONS = { milho: COR.trigo, soja: COR.folha, trigo: COR.barro };
+const TONS = { milho: COR.trigo, soja: COR.folha, trigo: "#f0d9c0" };
 /** Três quadros, um por cultura, cada um na própria escala: é dentro da cultura que a previsão precisa acertar. */
 function decis(culturas) {
   const [s, L] = tela("decis", 300), vao = L < 420 ? 14 : 30, lado = (L - 30 - 2 * vao) / 3, base = 236, topo = Math.max(34, base - lado * 1.12);
@@ -111,13 +111,17 @@ function decis(culturas) {
     svg(s, "path", { d: `M${x(0)} ${y(e)}L${x(max - e)} ${y(max)}H${x(max)}V${y(max - e)}L${x(e)} ${y(0)}H${x(0)}Z`, fill: TONS[nome], opacity: 0.16 });
     svg(s, "line", { x1: x(0), y1: y(0), x2: x(max), y2: y(max), stroke: COR.apagado, "stroke-width": 1.5 });
     for (const [p, c] of d.decis) comDica(svg(s, "circle", { cx: x(p), cy: y(c), r: L < 420 ? 4 : 6, fill: TONS[nome], stroke: COR.noite, "stroke-width": 1.5 }), `${nome}: colhido ${num(c, 2)} t/ha`, `previsto ${num(p, 2)} t/ha`);
+    if (lado > 90) {
+      svg(s, "text", { x: x0 + 8, y: topo + 20, class: "eixo" }, "colhido");
+      svg(s, "text", { x: x0 + lado - 8, y: base - 9, "text-anchor": "end", class: "eixo" }, "previsto");
+    }
     svg(s, "text", { x: x0, y: topo - 12, style: `fill:${TONS[nome]};font-weight:700;font-size:18px` }, nome);
     for (const v of marca) {
       svg(s, "text", { x: x(v), y: base + 22, "text-anchor": "middle", class: "eixo" }, v);
       if (v) svg(s, "text", { x: x0 - 7, y: y(v) + 5, "text-anchor": "end", class: "eixo" }, v);
     }
   });
-  svg(s, "text", { x: 30, y: base + 50, class: "eixo" }, L < 420 ? "→ previsto   ↑ colhido, em t/ha" : "para a direita, o previsto; para cima, o colhido, em t/ha");
+  svg(s, "text", { x: 30, y: base + 48, class: "eixo" }, "em t/ha");
 }
 
 /** Quatro combinações de dados, em um quadro de dois por dois: o lado do quadrado é o erro. */

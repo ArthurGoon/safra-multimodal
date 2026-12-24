@@ -21,6 +21,9 @@ export class Pensador {
     const { calculo } = this, plantado = { ...t, chuva: comSeca(t.chuva, t.seca) };
     const resposta = { pedido, tipo: "agora", semExemplo: this.semExemplo(plantado) };
     if (!resposta.semExemplo) {
+      this.responder({ pedido, tipo: "previa", atual: calculo.estimar(plantado) });
+      await new Promise((ok) => setTimeout(ok)); // dá vez a um pedido mais novo
+      if (this.pedido !== pedido) return;
       Object.assign(resposta, contribuicoes(calculo, plantado, tipico(t.cultura, t.regiao)));
       resposta.semFalhas = calculo.prever({ ...plantado, manchas: [] });
       resposta.semRiscos = calculo.prever({ ...plantado, linhas: [] });

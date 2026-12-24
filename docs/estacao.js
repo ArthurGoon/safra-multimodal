@@ -2,7 +2,7 @@
 // prevista se as cinco semanas secas caíssem em volta daquela semana.
 import { COR, escrever, limitar, num, preparar, sorteio } from "./desenho.js";
 import { SEMANAS } from "./rede.js";
-import { JANELA, SECA, comSeca } from "./talhao.js";
+import { EIXO, JANELA, SECA, comSeca } from "./talhao.js";
 
 const MAX_CHUVA = 100, MEIO = (SECA - 1) / 2;
 
@@ -19,7 +19,7 @@ export class Estacao {
   medidas() {
     const { width: L, height: A } = this.canvas.getBoundingClientRect(), estreita = L < 600;
     const esquerda = estreita ? 40 : 84, direita = L - (estreita ? 4 : 10), passo = (direita - esquerda) / SEMANAS;
-    const ceu = 26, chao = A - (estreita ? 48 : 52), meio = Math.round(ceu + (chao - ceu) * 0.34);
+    const ceu = 26, chao = A - (estreita ? 53 : 56), meio = Math.round(ceu + (chao - ceu) * 0.34);
     return { L, A, estreita, esquerda, direita, passo, ceu, meio, chao, x: (semana) => esquerda + semana * passo };
   }
 
@@ -40,8 +40,13 @@ export class Estacao {
       else { lista[k] += d * passoSuave; mexendo = true; }
       return lista[k];
     };
-    const topo = secas?.semSeca ? Math.max(secas.semSeca, ...secas.secas) * 1.16 : 1;
-    const y = (t) => chao - (t / topo) * (chao - meio - 30);
+    const topo = EIXO[estado.cultura], marcas = topo > 5 ? [3, 6, 9] : [1.5, 3, 4.5], chave = JSON.stringify([estado.cultura, estado.semana, estado.irrigado, estado.chuva, estado.manchas, estado.linhas, estado.solo, estado.adubo]);
+    if (secas?.completa && secas !== this.secas) { // guarda a colheita anterior, para mostrar de onde veio
+      if (this.secas && this.chave !== chave && this.cultura === estado.cultura) Object.assign(this, { fantasma: this.secas, idade: 0 });
+      Object.assign(this, { secas, chave, cultura: estado.cultura });
+    }
+    this.idade = (this.idade ?? 9) + dt;
+    const y = (t) => chao - (t / topo) * (chao - meio - 12);
 
     // hora em que a água mais pesa, contada do plantio
     const p = estado.semana - 1, a = x(p + JANELA[0]), b = x(Math.min(SEMANAS, p + JANELA[1]));
@@ -81,6 +86,14 @@ export class Estacao {
       ctx.fill();
     }
 
+    ctx.strokeStyle = "rgba(246,230,189,.16)";
+    for (const v of marcas) {
+      ctx.beginPath();
+      ctx.moveTo(m.esquerda, y(v));
+      ctx.lineTo(m.direita, y(v));
+      ctx.stroke();
+      escrever(ctx, num(v, v % 1 ? 1 : 0), m.esquerda - 8, y(v) + 5, { alinha: "right", tamanho: 14, cor: COR.apagado });
+    }
     if (secas?.semSeca) {
       const semSeca = y(secas.semSeca);
       for (let k = 0; k < SEMANAS; k++) {
@@ -96,6 +109,23 @@ export class Estacao {
         }
         if (aqui && mostra > 0.5) escrever(ctx, num(valor), x(k) + passo / 2, alto - 7, { tamanho: estreita ? 17 : 22, peso: 700, alinha: "center", fonte: "Adventor" });
       }
+      const some = Math.min(1, 5 - this.idade);
+      if (this.fantasma && some > 0) { // contorno da colheita de antes do gesto
+        ctx.globalAlpha = some;
+        ctx.strokeStyle = COR.palha;
+        ctx.lineWidth = 2;
+        for (let k = 0; k < SEMANAS; k++) {
+          const v = this.fantasma.secas[k - MEIO];
+          if (v === undefined || v === null || Math.abs(v - (secas.secas[k - MEIO] ?? 0)) < topo * 0.02) continue;
+          ctx.beginPath();
+          ctx.moveTo(x(k) + passo * 0.06, y(v));
+          ctx.lineTo(x(k) + passo * 0.94, y(v));
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 1;
+        mexendo = true;
+      }
       ctx.strokeStyle = COR.palha;
       ctx.setLineDash([6, 5]);
       ctx.beginPath();
@@ -105,6 +135,11 @@ export class Estacao {
       ctx.setLineDash([]);
       const texto = estreita ? `sem seca: ${num(secas.semSeca)}` : `sem seca: ${num(secas.semSeca)} t/ha`;
       escrever(ctx, texto, m.direita, semSeca - 8, { alinha: "right", tamanho: 15 });
+    }
+
+    if (estado.irrigado) { // a água da irrigação entra do plantio em diante
+      ctx.fillStyle = "#8fb7a4";
+      for (let k = p; k < Math.min(SEMANAS, p + 20); k++) for (const d of [0.25, 0.5, 0.75]) ctx.fillRect(x(k + d) - 1, ceu + 3 + ((k * 7 + d * 40) % 5), 2, 7);
     }
 
     // chão, plantio e régua de semanas
@@ -130,8 +165,8 @@ export class Estacao {
     // rótulos dos dois eixos
     escrever(ctx, "chuva", 0, ceu + 14, { tamanho: 14, cor: COR.agua });
     if (!estreita) escrever(ctx, "por semana", 0, ceu + 31, { tamanho: 14, cor: COR.apagado });
-    if (!estreita) escrever(ctx, "colheita", 0, chao - 21, { tamanho: 14, cor: COR.trigo });
-    escrever(ctx, "t/ha", 0, chao - 4, { tamanho: 14, cor: COR.apagado });
+    escrever(ctx, estreita ? "t/ha" : "colheita", 0, chao - (estreita ? 4 : 21), { tamanho: 14, cor: estreita ? COR.apagado : COR.trigo });
+    if (!estreita) escrever(ctx, "t/ha", 0, chao - 4, { tamanho: 14, cor: COR.apagado });
     if (!estreita) escrever(ctx, "semana", 0, regua, { tamanho: 14, cor: COR.apagado });
 
     this.encaixar(estado, m, px);
@@ -158,7 +193,7 @@ export class Estacao {
 
   /** Põe as duas alças, que são botões de verdade, em cima do desenho. */
   encaixar(estado, m, px) {
-    const seca = estado.seca !== null, largura = Math.max(48, SECA * m.passo);
+    const seca = estado.seca !== null, largura = Math.max(82, SECA * m.passo);
     this.alca.hidden = !seca;
     if (seca) {
       this.alca.style.width = `${largura}px`;

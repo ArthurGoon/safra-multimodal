@@ -8,8 +8,10 @@ const ESTACAO = [[34, 17, 9], [36, 18, -8], [32, 17, -1], [37, 21, 2], [31, 17, 
 const VARIACAO = [1.1, 0.7, 1.4, 0.8, 1.3, 0.6, 1.2, 0.9, 1.5, 0.5];
 
 export const MAX_MANCHAS = 7; // a base quase não tem talhões com mais que isso
-export const ENTRE_MANCHAS = 3.2; // distância mínima entre duas falhas, em pixels do mapa: mais perto elas viram uma só
+export const ENTRE_MANCHAS = 3.8; // distância mínima entre duas falhas, em pixels: mais perto, a rede as lê como uma só
 export const MAX_LINHAS = 4;
+/** Maior colheita mostrada no eixo de cada cultura, em t/ha. Fica fixo para dar para comparar um gesto com o outro. */
+export const EIXO = [9, 4.5, 4.5];
 export const JANELA = [2, 12]; // da 3ª à 12ª semana, contando a do plantio como 1ª
 
 export function chuvaTipica(regiao) {

@@ -26,7 +26,10 @@ uniform sampler2D ruido, liso, escala;
 uniform sampler2D cru;
 uniform vec4 pincel;          // x, y, raio e força do anel
 uniform vec3 corPincel;
-uniform float chuva, pivo, angulo, pixels, foco;
+uniform float chuva, pivo, angulo, pixels, foco, troca;
+uniform vec2 culturas;         // a que sai e a que entra
+uniform vec4 riscos[4];
+uniform float quantos;
 
 vec4 N(vec2 p){ return texture(ruido, p); }
 float acaso(vec2 c){ return texelFetch(ruido, ivec2(mod(c, 256.)), 0).r; }
@@ -82,7 +85,12 @@ vec3 lavouraVizinha(vec2 p, out float alto){
   return cor;
 }
 
+// fileiras por talhão e tom das folhas de cada cultura: milho espaçado, soja fechada, trigo fino e dourado
+float fileiras(float c){ return c < .5 ? 27. : c < 1.5 ? 41. : 66.; }
+vec3 tom(float c){ return c < .5 ? vec3(1.) : c < 1.5 ? vec3(.86, 1.05, .92) : vec3(1.16, 1.02, .78); }
+
 vec3 talhao(vec2 p){
+  float frente = p.x * .5 + p.y * .28 + .8, nova = step(frente, troca * 1.7), cultura = mix(culturas.x, culturas.y, nova), n = fileiras(cultura);
   vec2 uv = vec2(p.x, -p.y) * .5 + .5;
   vec2 torto = (N(p * .55).gb - .5) * .035;
   float v = texture(liso, uv + torto * (1. - pixels)).r * 255.;
@@ -90,15 +98,25 @@ vec3 talhao(vec2 p){
   // curvas de nível: as linhas de plantio acompanham o relevo
   float onda = .16 * sin(p.x * 1.9 + .5) + .07 * sin(p.x * 4.3 - p.y * 2.2) + .05 * p.y * p.x;
   vec2 dir = normalize(vec2(.16, 1.));
-  vec2 s = sulcos(p, dir, 33., onda);
-  float terraco = smoothstep(.93, .995, abs(sin(3.1416 * (dot(p, dir) + onda) * 33. / 11.)));
+  vec2 s = sulcos(p, dir, n, onda);
+  float terraco = smoothstep(.93, .995, abs(sin(3.1416 * (dot(p, dir) + onda) * 3.)));
   // a vegetação rala abre entre as linhas antes de sumir
   float falta = v + (medio - .5) * 34. + (fino - .5) * 40. + s.x * 13.;
   vec3 folha = texture(escala, vec2(clamp(falta, 0., 255.) / 255., .5)).rgb;
   float chao = smoothstep(96., 48., falta);
   vec3 solo = TERRA * (1.02 + .55 * (fino - .5) + .22 * s.x) + vec3(.09, .03, .01);
+  folha *= tom(cultura);
+  if (cultura > .5 && cultura < 1.5) s.x *= .55;
   vec3 cor = mix(folha * (1. + s.x * .13 + s.y * .24 + (fino - .5) * .42), solo, chao * .92);
   cor *= 1. - terraco * .16;
+  cor = mix(cor, vec3(1., .95, .75), smoothstep(.05, 0., abs(frente - troca * 1.7)) * step(.001, troca) * step(troca, .999) * .6);
+  // risco fino: duas marcas de roda, claras, que cortam a plantação sem abrir falha
+  for (int k = 0; k < 4; k++) {
+    if (float(k) >= quantos) break;
+    vec2 a = riscos[k].xy, ab = riscos[k].zw - a, q = p - a;
+    float t = dot(q, ab) / dot(ab, ab), d = length(q - ab * t), w = fwidth(d) + .001;
+    cor = mix(cor, vec3(.93, .80, .56) * (.85 + .3 * fino), smoothstep(.0085 + w, .0085 - w * .5, abs(d - .021)) * step(abs(t - .5), .5) * .92);
+  }
   // vento: faixas de brilho que correm pela plantação
   float vento = N(p * .16 + vec2(tempo * .012, tempo * .005)).g * N(p * .5 + vec2(tempo * .03, tempo * .01)).b;
   cor *= 1. + (1. - chao) * smoothstep(.24, .42, vento) * .20;
@@ -249,6 +267,10 @@ export class Terra {
     this.canvas = canvas;
     this.mapa = new Float32Array(LADO * LADO).fill(130);
     this.alvo = this.mapa.slice();
+    this.alvoLiso = this.liso = this.mapa.slice(); // sem os riscos, que são desenhados à parte
+    this.riscos = [];
+    this.culturas = [0, 0];
+    this.troca = 1;
     this.camera = { x: 0, y: 0, alt: 4, inclina: 0.9, rumo: 0, foco: 1, sx: 0, sy: 0 };
     this.clima = { chuva: 0, pivo: 0, pixels: 0, foco: 0 };
     this.pincel = { x: 0, y: 0, raio: 0.16, forca: 0, cor: [1, 0.95, 0.8] };
@@ -259,7 +281,7 @@ export class Terra {
     if (!this.gl) {
       this.plano = document.createElement("canvas");
       canvas.replaceWith(this.plano);
-      this.plano.id = canvas.id;
+      for (const { name, value } of canvas.attributes) this.plano.setAttribute(name, value);
       this.canvas = this.plano;
       this.ctx = this.plano.getContext("2d");
     }
@@ -310,6 +332,13 @@ export class Terra {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, tons);
     ["ruido", "liso", "cru", "escala"].forEach((nome, k) => gl.uniform1i(this.u[nome], k));
     return true;
+  }
+
+  /** A plantação nova varre o talhão de um lado ao outro. */
+  plantar(cultura) {
+    if (cultura === this.culturas[1]) return;
+    this.culturas = [this.culturas[1], cultura];
+    this.troca = 0;
   }
 
   medir() {
@@ -376,6 +405,11 @@ export class Terra {
       const d = this.alvo[k] - this.mapa[k];
       if (Math.abs(d) > 0.3) { this.mapa[k] += d * passo; resto = 1; mudou = true; } else this.mapa[k] = this.alvo[k];
     }
+    for (let k = 0; k < this.liso.length; k++) {
+      const d = this.alvoLiso[k] - this.liso[k];
+      this.liso[k] = Math.abs(d) > 0.3 ? this.liso[k] + d * passo : this.alvoLiso[k];
+    }
+    if (this.troca < 1) { this.troca = Math.min(1, this.troca + dt / 0.9); resto = 1; }
     this.angulo -= dt * 0.22;
     if (this.gl) this.comShader(tempo, mudou);
     else this.semShader();
@@ -388,7 +422,7 @@ export class Terra {
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     if (mudou) {
       gl.activeTexture(gl.TEXTURE1);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, LISO, LISO, 0, gl.RED, gl.UNSIGNED_BYTE, suavizar(this.mapa, LISO));
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, LISO, LISO, 0, gl.RED, gl.UNSIGNED_BYTE, suavizar(this.liso, LISO));
       gl.activeTexture(gl.TEXTURE2);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, LADO, LADO, 0, gl.RED, gl.UNSIGNED_BYTE, Uint8Array.from(this.mapa));
     }
@@ -401,30 +435,42 @@ export class Terra {
     gl.uniform3f(u.corPincel, ...p.cor);
     for (const k of ["chuva", "pivo", "pixels", "foco"]) gl.uniform1f(u[k], clima[k]);
     gl.uniform1f(u.angulo, this.angulo);
+    gl.uniform1f(u.troca, this.troca);
+    gl.uniform2f(u.culturas, ...this.culturas);
+    gl.uniform1f(u.quantos, this.riscos.length);
+    this.riscos.forEach((r, k) => gl.uniform4f(gl.getUniformLocation(gl.getParameter(gl.CURRENT_PROGRAM), `riscos[${k}]`), ...r));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  semShader() { // desenho simples, sem vento nem chuva
-    const { ctx } = this, W = this.canvas.width, H = this.canvas.height, liso = suavizar(this.mapa, LISO);
-    const imagem = ctx.createImageData(W, H), p = this.pincel;
-    for (let y = 0, k = 0; y < H; y++) for (let x = 0; x < W; x++, k += 4) {
-      const q = this.noChao(x / this.escala, y / this.escala);
-      let cor = [226, 178, 116];
-      if (q) {
-        const [a, b] = q, m = Math.max(Math.abs(a), Math.abs(b)), rua = m < 1.1;
-        if (m < 1) {
-          const l = Math.min(LISO - 1, Math.floor((1 - b) * 0.5 * LISO)), c = Math.min(LISO - 1, Math.floor((a + 1) * 0.5 * LISO));
-          const sulco = 1 + 0.1 * Math.sin(6.2832 * 33 * (0.16 * a + b + 0.16 * Math.sin(a * 1.9 + 0.5)));
-          cor = corDaVegetacao(liso[l * LISO + c]).map((v) => v * sulco);
-          const d = Math.abs(Math.hypot(a - p.x, b - p.y) - p.raio);
-          if (p.forca > 0.1 && d < 0.012) cor = [255, 243, 214];
-        } else {
-          const escuro = this.clima.foco > 0.5 ? 0 : rua ? 1.5 : 1;
-          cor = escuro ? [112 * escuro, 66 * escuro, 38 * escuro] : [30, 17, 11];
-        }
-      }
-      imagem.data.set([...cor, 255], k);
+  semShader() { // desenho simples, em 2D: a mesma câmera, sem vento, nuvem nem chuva
+    const { ctx, pincel: p } = this, atras = (x, y) => this.matriz([x, y], 1)[15] < 0.05, luz = 1 - 0.75 * this.clima.foco;
+    const poligono = (cantos, cor) => {
+      if (cantos.some((q) => atras(...q))) return;
+      ctx.beginPath();
+      for (const q of cantos) ctx.lineTo(...this.naTela(...q));
+      ctx.fillStyle = `rgb(${cor.map((v) => v * luz + 26 * (1 - luz)).join()})`;
+      ctx.fill();
+    };
+    const caixa = (x, y, w, h, cor) => poligono([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], cor);
+    ctx.setTransform(this.escala, 0, 0, this.escala, 0, 0);
+    ctx.fillStyle = "#4a2917";
+    ctx.fillRect(0, 0, this.largura, this.altura);
+    const vizinhos = [[74, 84, 34], [112, 66, 38], [58, 72, 32], [122, 96, 44], [90, 48, 30]];
+    for (let i = -4; i <= 4; i++) for (let j = -4; j <= 5; j++) {
+      if (i || j) caixa(i * 2.3 - 1.05, j * 2.3 - 1.05, 2.1, 2.1, vizinhos[(((i * 7 + j * 3) % 5) + 5) % 5]);
     }
-    ctx.putImageData(imagem, 0, 0);
+    caixa(-1.09, -1.09, 2.18, 2.18, [60, 72, 30]);
+    const n = 32, liso = suavizar(this.mapa, n), lado = 2 / n;
+    for (let l = 0; l < n; l++) for (let c = 0; c < n; c++) {
+      const cor = corDaVegetacao(liso[l * n + c]);
+      caixa(c * lado - 1, 1 - (l + 1) * lado, lado * 1.06, lado * 1.06, cor);
+      caixa(c * lado - 1, 1 - (l + 0.4) * lado, lado * 1.06, lado * 0.3, cor.map((v) => v * 0.86));
+    }
+    if (p.forca < 0.1) return;
+    ctx.beginPath();
+    for (let k = 0; k <= 40; k++) ctx.lineTo(...this.naTela(p.x + p.raio * Math.cos(k * 0.157), p.y + p.raio * Math.sin(k * 0.157)));
+    ctx.strokeStyle = "#fff3d6";
+    ctx.lineWidth = 3;
+    ctx.stroke();
   }
 }

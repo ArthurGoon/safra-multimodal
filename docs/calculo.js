@@ -29,6 +29,12 @@ export class Calculadora {
     return this.rede.juntar(t.cultura, tabela, agua, mapas);
   }
 
+  /** Estimativa imediata, com o mapa lido em uma posição em vez de oito. Só serve para o número já sair andando. */
+  estimar(t) {
+    const tabela = this.rede.resumoTabela(t), agua = this.lembrar(`c${JSON.stringify([t.cultura, t.semana, t.chuva])}`, () => this.rede.resumoChuva(t.chuva, t.semana, t.cultura));
+    return this.rede.juntar(t.cultura, tabela, agua, [this.rede.resumoMapaOrientado(desenharMapa(t.solo, t.manchas, t.linhas))]);
+  }
+
   /** Os 64 números em que a rede resume cada fonte antes de juntar as três. O do mapa é a média das oito posições. */
   sinais(t) {
     const { tabela, agua, mapas } = this.resumos(t);
