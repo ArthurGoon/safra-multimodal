@@ -25,7 +25,7 @@ export class Pensador {
       await new Promise((ok) => setTimeout(ok)); // dá vez a um pedido mais novo
       if (this.pedido !== pedido) return;
       Object.assign(resposta, contribuicoes(calculo, plantado, tipico(t.cultura, t.regiao)));
-      resposta.semFalhas = calculo.prever({ ...plantado, manchas: [] });
+      resposta.semNada = calculo.prever({ ...plantado, manchas: [], linhas: [] });
       resposta.semRiscos = calculo.prever({ ...plantado, linhas: [] });
     }
     resposta.sinais = calculo.sinais(plantado);

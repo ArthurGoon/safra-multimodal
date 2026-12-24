@@ -44,6 +44,7 @@ function arrumarControles() {
   for (const b of todos("[data-cultura]")) b.setAttribute("aria-pressed", +b.dataset.cultura === estado.cultura);
   for (const b of todos("[data-pincel]")) b.setAttribute("aria-pressed", b.dataset.pincel === pincel);
   for (const e of todos("[data-situacao]")) e.textContent = situacao();
+  document.querySelector("[data-curta]").textContent = situacao().replace(/seca da (\d+ª) à (\d+ª) semana/, "seca $1 a $2");
   $("com-seca").setAttribute("aria-pressed", estado.seca !== null);
   $("irrigar").setAttribute("aria-pressed", estado.irrigado);
   for (const [id, valor, texto] of [["solo", estado.solo, `${num(estado.solo, 2)} de 1`], ["adubo", estado.adubo, `${estado.adubo} kg/ha`],
@@ -100,15 +101,15 @@ function contar(r) {
     return;
   }
   const { atual, referencia, partes } = r, erro = dados.culturas[nome].erro_90_painel, n = estado.manchas.length, riscos = estado.linhas.length;
-  const faixa = `Em 9 de cada 10 talhões de ${nome}, o colhido fica a até ${num(erro)} t/ha do previsto.`;
+  const faixa = `Em 9 de cada 10 talhões de ${nome}, o colhido fica a até ${num(erro)}\u00a0t/ha do previsto.`;
   const efeito = [];
-  if (n) efeito.push(`${n === 1 ? "A falha tira" : `As ${n} falhas tiram`} ${num(Math.max(0, r.semFalhas - atual))} t/ha${n < MAX_MANCHAS && !riscos ? " (o talhão típico já tem duas)" : ""}`);
+  if (n) efeito.push(`${n === 1 ? "A falha tira" : `As ${n} falhas tiram`} ${num(Math.max(0, r.semNada - r.semRiscos))}\u00a0t/ha`);
   const muda = r.atual - r.semRiscos, doRisco = Math.abs(muda) < 0.05 ? `não ${riscos === 1 ? "muda" : "mudam"} nada` : `${riscos === 1 ? "muda" : "mudam"} a conta em ${comSinal(muda)}`;
   if (riscos) efeito.push(`${riscos === 1 ? "o risco" : `os ${riscos} riscos`} ${doRisco}`);
   let texto = efeito.length ? `${efeito.join("; ")}. ` : "Nenhuma falha no mapa. ";
-  if (riscos && !n) texto = `${riscos === 1 ? "O risco" : `Os ${riscos} riscos`} ${doRisco}${/\d/.test(doRisco) ? " t/ha" : ""}. `;
+  if (riscos && !n) texto = `${riscos === 1 ? "O risco" : `Os ${riscos} riscos`} ${doRisco}${/\d/.test(doRisco) ? "\u00a0t/ha" : ""}. `;
   if (riscos) texto += "A rede treinou com riscos ao acaso e aprendeu a quase ignorá-los.";
-  else texto += faixa;
+  else texto += n ? `Um talhão típico tem duas falhas. ${faixa}` : faixa;
   if (n >= MAX_MANCHAS) texto = `${efeito.join("; ")}. A base quase não tem talhão com mais de sete: na próxima, a mais antiga se recupera.`;
   $("leitura-mapa").textContent = texto;
   const d = atual - referencia;
@@ -118,7 +119,7 @@ function contar(r) {
 
   const [maior] = FONTES.map((f) => [f, partes[f]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   const quem = { lavoura: "o solo e o adubo", chuva: "a chuva", mapa: "o mapa" }[maior[0]];
-  $("t3").textContent = Math.abs(maior[1]) < 0.05 ? "Este talhão rende como o típico" : `Na conta da rede, ${quem} ${maior[1] < 0 ? (maior[0] === "lavoura" ? "tiraram" : "tirou") : (maior[0] === "lavoura" ? "somaram" : "somou")} ${num(Math.abs(maior[1]))} t/ha`;
+  $("t3").textContent = Math.abs(maior[1]) < 0.05 ? "Este talhão rende como o típico" : `Na conta da rede, ${quem} ${maior[1] < 0 ? (maior[0] === "lavoura" ? "tiraram" : "tirou") : (maior[0] === "lavoura" ? "somaram" : "somou")} ${num(Math.abs(maior[1]))}\u00a0t/ha`;
   for (const f of FONTES) {
     const e = $(`parte-${f}`), v = partes[f];
     e.className = `parte ${v > 0.005 ? "ganha" : v < -0.005 ? "perde" : ""}`;
@@ -134,12 +135,12 @@ const semASeca = () => JSON.stringify({ ...estado, seca: 0 });
 
 function contarSeca() {
   const p = $("leitura-seca"), t = $("t2"), livre = secas;
-  if (livre && (livre.de !== semASeca() || !livre.completa)) return; // a conta deste talhão ainda não chegou
-  if (!livre || livre.semSeca === null) return (t.textContent = "Quase não choveu depois do plantio");
+  if (!livre || livre.de !== semASeca() || !livre.completa) return; // a conta deste talhão ainda não chegou
+  if (livre.semSeca === null) return (t.textContent = "Quase não choveu depois do plantio");
   const { pior, semSeca } = livre;
   if (pior.esta < 0.25) t.textContent = estado.irrigado ? "Com irrigação, a seca quase não muda a previsão" : `Plantando na ${estado.semana}ª semana, a seca quase não muda a previsão`;
-  else if (estado.irrigado) t.textContent = `Com irrigação, a pior seca tira ${num(pior.esta)} t/ha${pior.outra === null ? "" : `, e não ${num(pior.outra)}`}`;
-  else t.textContent = `A mesma seca tira ${num(pior.esta)} t/ha ou nada. Depende da semana`;
+  else if (estado.irrigado) t.textContent = `Com irrigação, a pior seca tira ${num(pior.esta)}\u00a0t/ha${pior.outra === null ? "" : `, e não ${num(pior.outra)}`}`;
+  else t.textContent = `A mesma seca tira ${num(pior.esta)}\u00a0t/ha ou nada. Depende da semana`;
   if (estado.seca === null) return (p.textContent = "Ligue a seca e arraste pelas semanas para achar a hora em que a água faz falta.");
   const agora = livre.secas[estado.seca], tirou = Math.round(estado.chuva.slice(estado.seca, estado.seca + SECA).reduce((a, b) => a + b, 0));
   const depois = estado.seca + SECA < estado.semana ? "Acaba antes do plantio." : estado.seca >= estado.semana + 11 ? "A lavoura já passou da hora em que mais precisa de água." : "";
@@ -246,6 +247,7 @@ async function demonstrar() {
     for (const inicio = performance.now(); demonstrando;) {
       const t = (performance.now() - inicio) / dura;
       if (t >= 1) break;
+      if (cena() > 0.3) { demonstrando = false; moverPincel(null); return; } // a pessoa já seguiu adiante
       const s = suave(t) * (caminho.length - 1), k = Math.min(caminho.length - 2, Math.floor(s)), f = s - k;
       const q = [0, 1].map((e) => caminho[k][e] + (caminho[k + 1][e] - caminho[k][e]) * f);
       moverPincel(q, com);
@@ -359,7 +361,7 @@ function vista(k) {
   if (k === 0) return estreita()
     ? { inclina: 0.86, rumo: -0.2, dist: 4.2, tamanho: r.width * 0.80, cx: meio[0] + r.width * 0.05, cy: meio[1] - r.height * 0.14 }
     : { inclina: 0.63, rumo: -0.33, dist: 3.9, tamanho: Math.min(r.width * 0.70, r.height * 0.86), cx: meio[0], cy: meio[1] - r.height * 0.115 };
-  if (k === 1) return { inclina: 1.02, rumo: 0.22, dist: 4.6, tamanho: Math.min(r.width * 0.86, r.height * 1.06), cx: meio[0], cy: meio[1] };
+  if (k === 1) return { inclina: 1.02, rumo: 0.22, dist: 4.6, tamanho: Math.min(r.width * 0.86, r.height * 0.92), cx: meio[0], cy: meio[1] - r.height * 0.05 };
   return { inclina: Math.PI / 2, rumo: 0, dist: 7, tamanho: Math.min(r.width, r.height), cx: meio[0], cy: meio[1] };
 }
 
@@ -383,7 +385,7 @@ function apontar(s) {
   $("veu").style.opacity = 1 - suave(s * 1.6);
   // no caminho entre duas cenas o talhão se apaga, para não atropelar os textos que passam por cima
   const meio = f * (1 - f) * 4;
-  tela0.style.opacity = 1 - (k === 1 ? 0.88 : estreita() ? 0.7 : 0.35) * suave(meio * 1.5);
+  tela0.style.opacity = 1 - (k === 1 ? suave((s - k) / 0.3) * (1 - suave((s - k - 0.93) / 0.07)) : (estreita() ? 0.7 : 0.35) * suave(meio * 1.5));
   const c = terra.naTela(-0.1, -0.35);
   $("convite").style.transform = `translate(${c[0]}px, ${c[1]}px) translate(-50%, -50%)`;
   if (chegada === 1 && !tocou && s < 0.01) $("convite").style.opacity = 1;
@@ -476,7 +478,7 @@ async function iniciar() {
   document.querySelector("[data-n=erro]").textContent = num(rede.rmse, 2);
   document.querySelector("[data-n=reducao]").textContent = pct(dados.comparacoes.rede_x_lightgbm.reducao);
   const o = dados.modelo_do_painel;
-  $("origem").innerHTML = `<b>A rede desta página é uma só.</b> Ela treinou com 12.800 talhões e errou ${num(o.rmse, 2)} t/ha em outros ${num(o.talhoes, 0)}. O erro da comparação vem da média de três redes em cada parte.`;
+  $("origem").innerHTML = `<b>A rede desta página é uma só.</b> Ela treinou com 12.800 talhões e errou ${num(o.rmse, 2)}\u00a0t/ha em outros ${num(o.talhoes, 0)}. O erro da comparação vem da média de três redes em cada parte.`;
   mostrarProvas(dados);
   let largura = innerWidth;
   addEventListener("resize", () => { sujo = true; terra.medir(); arrumarControles(); if (innerWidth !== largura) { largura = innerWidth; mostrarProvas(dados); } acordar(); });

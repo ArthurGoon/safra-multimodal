@@ -24,7 +24,9 @@ export class Rio {
       else { this.v[k] += d * passo; mexendo = true; }
     }
     if (this.v.inicio < 0.05) return mexendo;
-    const largo = L > 300, escala = Math.min(L * 0.62, 400) / 8.6, eixo = L * (largo ? 0.49 : 0.42);
+    const largo = L > 300, escala = Math.min(L * (largo ? 0.5 : 0.62), 400) / 8.6, margem = largo ? L * 0.13 : 0; // margem: onde as raízes de cada canteiro se juntam
+    const ganhos = FONTES.reduce((soma, f) => soma + Math.max(0, this.v[f]), 0);
+    const eixo = largo ? Math.max(L * 0.49, margem + CURVA + 12 + (this.v.inicio / 2 + ganhos) * escala) : L * 0.42;
     // faixa ocupada pelo rio em cada trecho, em t/ha medidas a partir da margem esquerda de nascença
     let a = -this.v.inicio / 2, b = this.v.inicio / 2;
     const trechos = [{ y: 0, a, b }], entradas = [], saidas = [];
@@ -49,7 +51,6 @@ export class Rio {
     ctx.lineTo(X(trechos[0].b), 0);
     ctx.fill();
     const vivas = entradas.filter((e) => e.v > 0.01), perdas = saidas.filter((f) => f.v < -0.01);
-    const margem = largo ? L * 0.13 : 0; // onde as raízes de cada canteiro se juntam
     if (largo) FONTES.forEach((f, k) => raizes(ctx, linhas[k], vivas.find((e) => e.nome === f), X(trechos[k + 1].a), margem, canteiros[f], tempo, this.graos));
     for (const e of vivas) braco(ctx, X(e.a), X(e.b), e.y, margem, "#7d9440");
     for (const f of perdas) braco(ctx, X(f.a), X(f.b), f.y, L, "#b0532c");
@@ -93,11 +94,10 @@ export class Rio {
     ctx.globalAlpha = 1;
     if (largo) {
       const rotulo = (texto, nome, x, y, cor) => {
-        const w = escrever(ctx, texto, x, y, { cor, tamanho: 34, peso: 700, fonte: "Adventor" });
-        if (y < 60) escrever(ctx, nome, x + w + 10, y, { tamanho: 16 });
-        else escrever(ctx, nome, x + 2, y - 36, { tamanho: 16 });
+        escrever(ctx, texto, x, y, { cor, tamanho: 34, peso: 700, fonte: "Adventor" });
+        if (y >= 60) escrever(ctx, nome, x + 2, y - 36, { tamanho: 16 });
       };
-      for (const e of vivas) rotulo(`+${num(e.v, 2)}`, NOMES[e.nome], Math.min(margem + 4, X(0) - 106), e.y - CURVA - e.v * escala - 12, "#c3d676");
+      for (const e of vivas) rotulo(`+${num(e.v, 2)}`, NOMES[e.nome], Math.min(margem + 4, X(trechos[0].a) - (e.y - CURVA - e.v * escala < 72 ? 84 : 104)), e.y - CURVA - e.v * escala - 12, "#c3d676");
       for (const f of perdas) rotulo(`−${num(-f.v, 2)}`, NOMES[f.nome], X(f.b) + CURVA + 14, f.y + CURVA - 12, COR.barro);
     }
     return mexendo;

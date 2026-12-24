@@ -103,7 +103,8 @@ function corrida(modelos) {
 const TONS = { milho: COR.trigo, soja: COR.folha, trigo: "#f0d9c0" };
 /** Três quadros, um por cultura, cada um na própria escala: é dentro da cultura que a previsão precisa acertar. */
 function decis(culturas) {
-  const [s, L] = tela("decis", 300), vao = L < 420 ? 14 : 30, lado = (L - 30 - 2 * vao) / 3, base = 236, topo = Math.max(34, base - lado * 1.12);
+  const larga = $("decis").clientWidth, vao = larga < 420 ? 24 : 30, lado = (larga - 30 - 2 * vao) / 3, topo = 34, base = topo + Math.min(202, lado * 1.12);
+  const [s, L] = tela("decis", base + 64);
   s.setAttribute("aria-label", "Colheita prevista e colhida em dez grupos de talhões de cada cultura. Os pontos ficam sobre a diagonal, em que as duas são iguais.");
   Object.entries(culturas).forEach(([nome, d], k) => {
     const e = d.rmse.rede_completa, max = Math.max(...d.decis.flat()) * 1.1, x0 = 30 + k * (lado + vao);
@@ -127,7 +128,7 @@ function decis(culturas) {
 
 /** Quatro combinações de dados, em um quadro de dois por dois: o lado do quadrado é o erro. */
 function fontes(f) {
-  const [s, L] = tela("fontes", 330), nomeado = L < 420 ? 62 : 92, celula = (L - nomeado) / 2, alto = 138, escala = Math.min(alto - 14, celula * 0.62) / 0.81;
+  const [s, L] = tela("fontes", $("fontes").clientWidth < 420 ? 250 : 330), nomeado = L < 420 ? 62 : 92, celula = (L - nomeado) / 2, alto = L < 420 ? 104 : 138, escala = Math.min(alto - 14, celula * 0.62) / 0.81;
   s.setAttribute("aria-label", `Erro do LightGBM em t/ha: só com a tabela, ${num(f.tabela, 2)}; com a chuva, ${num(f["tabela + chuva"], 2)}; com o mapa, ${num(f["tabela + mapa"], 2)}; com os dois, ${num(f["as três"], 2)}.`);
   ["sem o mapa", "com o mapa"].forEach((t, k) => svg(s, "text", { x: nomeado + k * celula, y: 14, class: "eixo" }, t));
   ["sem a", "com a"].forEach((t, k) => ["", "chuva"].forEach((u, j) => svg(s, "text", { x: 0, y: 48 + k * (alto + 14) + j * 19, class: "eixo" }, u || t)));
@@ -135,7 +136,7 @@ function fontes(f) {
     const v = f[k], lado = v * escala, x = nomeado + c * celula, y = 28 + l * (alto + 14), forte = k === "as três", maximo = 0.81 * escala;
     svg(s, "rect", { x, y, width: maximo, height: maximo, fill: "url(#colhido)", opacity: 0.55 });
     svg(s, "rect", { x, y: y + maximo - lado, width: lado, height: lado, fill: forte ? COR.trigo : COR.argila });
-    svg(s, "text", { x: x + 9, y: y + maximo - 11, class: "cheio", style: `font-size:${L < 420 ? 22 : 32}px;fill:${COR.noite}` }, num(v, 2));
+    svg(s, "text", { x: x + 9, y: y + maximo - 11, class: "cheio", style: `font-size:${L < 420 ? 19 : 32}px;fill:${COR.noite}` }, num(v, 2));
   });
 }
 

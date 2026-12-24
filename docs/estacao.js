@@ -40,7 +40,7 @@ export class Estacao {
       else { lista[k] += d * passoSuave; mexendo = true; }
       return lista[k];
     };
-    const topo = EIXO[estado.cultura], marcas = topo > 5 ? [3, 6, 9] : [1.5, 3, 4.5], chave = JSON.stringify([estado.cultura, estado.semana, estado.irrigado, estado.chuva, estado.manchas, estado.linhas, estado.solo, estado.adubo]);
+    const topo = EIXO[estado.cultura], marcas = topo > 5 ? [3, 6, 9] : [1.5, 3, 4.5], chave = JSON.stringify([estado.semana, estado.irrigado, estado.chuva]);
     if (secas?.completa && secas !== this.secas) { // guarda a colheita anterior, para mostrar de onde veio
       if (this.secas && this.chave !== chave && this.cultura === estado.cultura) Object.assign(this, { fantasma: this.secas, idade: 0 });
       Object.assign(this, { secas, chave, cultura: estado.cultura });
@@ -114,13 +114,21 @@ export class Estacao {
         ctx.globalAlpha = some;
         ctx.strokeStyle = COR.palha;
         ctx.lineWidth = 2;
+        let ponta = null;
         for (let k = 0; k < SEMANAS; k++) {
           const v = this.fantasma.secas[k - MEIO];
           if (v === undefined || v === null || Math.abs(v - (secas.secas[k - MEIO] ?? 0)) < topo * 0.02) continue;
+          if ((estado.seca !== null && k === estado.seca + MEIO) || (x(k + 1) > m.direita - 130 && Math.abs(y(v) - semSeca) < 24)) continue; // não risca os números
+          ponta ??= [x(k) - 6, y(v)];
           ctx.beginPath();
           ctx.moveTo(x(k) + passo * 0.06, y(v));
           ctx.lineTo(x(k) + passo * 0.94, y(v));
           ctx.stroke();
+        }
+        if (ponta) {
+          ctx.fillStyle = COR.noite;
+          ctx.fillRect(Math.max(m.esquerda, ponta[0] - 46), ponta[1] - 10, 48, 20);
+          escrever(ctx, "antes", Math.max(m.esquerda, ponta[0] - 46) + 5, ponta[1] + 5, { tamanho: 14 });
         }
         ctx.globalAlpha = 1;
         ctx.lineWidth = 1;
@@ -138,8 +146,11 @@ export class Estacao {
     }
 
     if (estado.irrigado) { // a água da irrigação entra do plantio em diante
-      ctx.fillStyle = "#8fb7a4";
-      for (let k = p; k < Math.min(SEMANAS, p + 20); k++) for (const d of [0.25, 0.5, 0.75]) ctx.fillRect(x(k + d) - 1, ceu + 3 + ((k * 7 + d * 40) % 5), 2, 7);
+      ctx.fillStyle = "#5fb3a1";
+      for (let k = p; k < Math.min(SEMANAS, p + 20); k++) {
+        const h = (Math.min(this.chuva[k] ?? 0, MAX_CHUVA) / MAX_CHUVA) * altoChuva;
+        for (const d of estreita ? [0.5] : [0.3, 0.7]) ctx.fillRect(x(k + d) - 1.5, ceu + h + 4, 3, 9);
+      }
     }
 
     // chão, plantio e régua de semanas
