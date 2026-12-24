@@ -50,7 +50,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .amostra.falha{background:radial-gradient(circle at 50% 50%,#8f4526 0 30%,#d3ad4f 58%,#7d9a39 78%)}
 .amostra.risco{background:linear-gradient(118deg,#7d9a39 44%,#e2cf8a 45% 55%,#7d9a39 56%)}
 .amostra.cura{background:radial-gradient(circle,#2f6a2c 0 38%,#7d9a39 76%)}
-.prova b{white-space:nowrap}
+.prova b,.prova a{white-space:nowrap}
 .leitura{min-height:3em;max-width:400px}
 
 /* cena 2 */

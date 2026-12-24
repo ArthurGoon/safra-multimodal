@@ -4,11 +4,13 @@
 
 Dá para estimar quanto uma área de plantio vai produzir juntando os dados da lavoura, a chuva e um mapa de vegetação?
 
-Saber a colheita antes ajuda a planejar transporte, armazenagem e compra de insumos. O difícil é que a informação chega em formatos diferentes: uma tabela, uma série de chuva semana a semana e uma imagem. Este projeto usa uma rede neural que lê as três ao mesmo tempo.
+[![O pincel abre falhas na lavoura e a previsão cai de 6,4 para menos de 6 toneladas por hectare; depois, uma seca de cinco semanas atravessa a estação e a irrigação protege a colheita](docs/painel.gif)](https://arthurgoon.github.io/safra-multimodal/)
 
-**[Abrir o painel interativo](https://arthurgoon.github.io/safra-multimodal/)**: monte uma área fictícia, mude a chuva, o adubo e o mapa e veja quanto cada informação pesa na previsão. A rede roda no próprio navegador.
+### **[Abrir a lavoura e mexer na previsão](https://arthurgoon.github.io/safra-multimodal/)**
 
-[![Painel com os controles da lavoura, da chuva e do mapa, a produtividade estimada e o peso de cada fonte](figuras/painel.png)](https://arthurgoon.github.io/safra-multimodal/)
+Pinte falhas na terra, arraste uma seca pelas semanas, mude o solo e o adubo. A cada gesto, a rede neural refaz a previsão no próprio navegador e mostra quanto cada informação pesou. O talhão da página é inventado; a rede é a deste repositório.
+
+Saber a colheita antes ajuda a planejar transporte, armazenagem e compra de insumos. O difícil é que a informação chega em formatos diferentes: uma tabela, uma série de chuva semana a semana e uma imagem. Esta rede lê as três ao mesmo tempo.
 
 ## Resultado
 
@@ -26,7 +28,7 @@ O erro é o RMSE, um erro típico que pesa mais os erros grandes.
 
 ## O que os dados mostram
 
-**A chuva conta a partir do plantio.** Pela semana do calendário, a relação com a produtividade é fraca, porque cada área é plantada em uma data. Contada a partir do plantio, ela aparece, mais forte entre 2 e 11 semanas depois. Sem esse alinhamento, o erro do LightGBM sobe de 0,48 para 0,53.
+**A chuva conta a partir do plantio.** Pela semana do calendário, a relação com a produtividade é fraca, porque cada área é plantada em uma data. Contada a partir do plantio, ela aparece, mais forte entre 2 e 11 semanas depois. Sem esse alinhamento, o erro do LightGBM sobe de 0,48 para 0,53. Na página dá para ver o efeito: a mesma seca de cinco semanas tira cerca de um terço da colheita prevista do milho típico quando cai logo depois do plantio, e nada quando cai no fim da estação.
 
 ![Relação entre a chuva de cada semana e a produtividade, pelo calendário e pelo plantio](figuras/chuva.png)
 
@@ -82,7 +84,7 @@ mapa    -> original + 2 filtros -> CNN ---------------+
 - **Os dados parecem simulados.** São da disciplina de Laboratório de Estatística Aplicada (UFSCar, 2026), que não informa a origem. O adubo se distribui por igual entre 0 e 320 kg/ha, a chuva de cada região segue uma onda regular e a produtividade nunca é menor que 0,1. Em lavouras reais o erro tende a ser maior.
 - **Não há ano nem fazenda na base.** Não dá para testar uma safra futura. O teste mais próximo foi prever regiões inteiras fora do treino: o erro do LightGBM foi de 0,48 para 0,52 t/ha.
 - **A versão final foi escolhida nessa mesma validação**, entre cerca de 20 testadas, o que pode deixar o erro um pouco otimista. Refazendo a escolha entre as versões guardadas sem olhar a parte avaliada, o erro continua em 0,379.
-- **São associações.** A curva de adubo do painel mostra o padrão da base, não uma recomendação de dose.
+- **São associações.** O adubo da página segue o padrão da base e não é recomendação de dose.
 - **O erro varia com a cultura.** Em toneladas ele é maior no milho, que produz mais. Em proporção, é maior na soja.
 
 ## Como rodar
@@ -118,7 +120,8 @@ Sem GPU, `python rede.py --partes 1` treina uma das cinco partes em cerca de 40 
 | `rede.py` | Rede, filtros do mapa, treino e validação cruzada |
 | `referencia_lightgbm.py`, `estudos.py` | Modelo de comparação e estudos |
 | `avaliar.py`, `figuras.py` | Números e figuras deste texto |
-| `exportar_modelo.py`, `docs/` | Rede para o navegador e painel |
+| `exportar_modelo.py` | Grava os pesos da rede para o navegador |
+| `docs/` | A página: `rede.js` e `calculo.js` (a rede), `terra.js` (o terreno), `estacao.js`, `rio.js` e `provas.js` (os gráficos) |
 | `testes/` | Testes da rede, do painel e dos números deste texto |
 
 **Ferramentas:** Python (PyTorch, LightGBM, pandas, SciPy, scikit-learn) e JavaScript no painel.
@@ -133,6 +136,6 @@ A PyTorch network that estimates crop yield (tonnes per hectare) for 16,000 corn
 - Rainfall matters when counted from planting, mostly from week 2 to week 11. Compact bare patches on the map lower yield, thin lines do not.
 - Replacing 1D convolutions with a GRU on the rainfall series lowered the error from 0.40 to 0.38. Hand-made patch filters helped LightGBM but not the network, which learns them by itself.
 
-The data comes from a university course and looks simulated, so expect a larger error on real fields. The [interactive page](https://arthurgoon.github.io/safra-multimodal/) (in Portuguese) runs the network in the browser on fictional plots.
+The data comes from a university course and looks simulated, so expect a larger error on real fields. On the [interactive page](https://arthurgoon.github.io/safra-multimodal/) (in Portuguese) you paint bare patches on a fictional plot, drag a drought across the season and watch the network, running in the browser, redo the forecast.
 
 </details>
