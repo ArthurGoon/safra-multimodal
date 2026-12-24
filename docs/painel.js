@@ -122,11 +122,11 @@ function contar(r) {
 
   const [maior] = FONTES.map((f) => [f, partes[f]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   const quem = { lavoura: estado.irrigado ? "o solo, o adubo e a irrigação" : "o solo e o adubo", chuva: "a chuva", mapa: "o mapa" }[maior[0]];
-  $("t3").textContent = Math.abs(maior[1]) < 0.05 ? "Esta lavoura rende como a típica" : `${quem[0].toUpperCase()}${quem.slice(1)} ${maior[1] < 0 ? (maior[0] === "lavoura" ? "tiraram" : "tirou") : (maior[0] === "lavoura" ? "somaram" : "somou")} ${num(Math.abs(maior[1]))}\u00a0t/ha`;
+  $("t3").textContent = Math.abs(maior[1]) < 0.05 ? "Esta lavoura rende como a típica" : `${quem[0].toUpperCase()}${quem.slice(1)} ${maior[1] < 0 ? (maior[0] === "lavoura" ? "tiraram" : "tirou") : (maior[0] === "lavoura" ? "somaram" : "somou")} ${num(Math.abs(maior[1]))}\u00a0t/\u2060ha`;
   for (const f of FONTES) {
     const e = $(`parte-${f}`), v = partes[f];
     e.className = `parte ${v > 0.005 ? "ganha" : v < -0.005 ? "perde" : ""}`;
-    e.innerHTML = `${comSinal(v, 2)}<span>t/ha</span>`;
+    e.innerHTML = `${comSinal(v, 2)}<span>t/\u2060ha</span>`;
   }
   $("compensa").hidden = !(estado.irrigado && partes.chuva < -0.1 && partes.lavoura > 0.1);
   clearTimeout(contar.espera); // o leitor de tela só ouve o valor em que a pessoa parou
@@ -146,12 +146,12 @@ function contarSeca() {
       : aguaNaJanela(estado.chuva, estado.semana) < 200 ? `Na ${estado.semana}ª semana já falta água: outra seca pesa pouco` // a perda já aconteceu
         : `Plantando na ${estado.semana}ª semana, a seca quase não muda a previsão`;
   }
-  else if (estado.irrigado) t.textContent = `Com irrigação, a pior seca tira ${num(pior.esta)}\u00a0t/ha${pior.outra === null || pior.outra < pior.esta + 0.1 ? "" : `, e não ${num(pior.outra)}`}`;
-  else t.textContent = `A mesma seca tira ${num(pior.esta)}\u00a0t/ha ou nada. Depende de quando ela chega`;
+  else if (estado.irrigado) t.textContent = `Com irrigação, a pior seca tira ${num(pior.esta)}\u00a0t/\u2060ha${pior.outra === null || pior.outra < pior.esta + 0.1 ? "" : `, e não ${num(pior.outra)}`}`;
+  else t.textContent = `A mesma seca tira ${num(pior.esta)}\u00a0t/\u2060ha ou nada. Depende de quando ela chega`;
   if (estado.seca === null) return (p.textContent = "Ligue a seca em “Mais opções” e arraste pelas semanas.");
   const agora = livre.secas[estado.seca];
   const depois = estado.seca + SECA < estado.semana ? "Acaba antes do plantio." : estado.seca >= estado.semana + 11 ? "A lavoura já passou da hora em que mais precisa de água." : "";
-  p.innerHTML = agora == null ? "Com essa seca, sobra água de menos para a rede estimar." : `Arraste a seca para outra época. Da ${estado.seca + 1}ª à ${estado.seca + SECA}ª semana, ela ${semSeca - agora < 0.05 ? "não custa nada" : `custa <b>${num(semSeca - agora)}\u00a0t/ha</b>`}. ${depois}`;
+  p.innerHTML = agora == null ? "Com essa seca, sobra água de menos para a rede estimar." : `Arraste a seca para outra época. Da ${estado.seca + 1}ª à ${estado.seca + SECA}ª semana, ela ${semSeca - agora < 0.05 ? "não custa nada" : `custa <b>${num(semSeca - agora)}\u00a0t/\u2060ha</b>`}. ${depois}`;
 }
 
 function escreverNumero() {
@@ -353,7 +353,7 @@ function ligarEstacao() {
 // ---------- câmera ----------
 const LONGE = { x: -1, y: -8.4, alt: 2.1, inclina: 0.27, rumo: -0.35, foco: 1.05, sx: 0, sy: 0 };
 let chegada = 0;
-const cenas = todos(".cena"), campos = todos("[data-campo]"), estreita = () => innerWidth <= 900;
+const cenas = todos(".cena"), campos = todos("[data-campo]"), estreita = () => innerWidth <= 900 && !matchMedia("(orientation:landscape) and (max-height:499px)").matches;
 
 /** Em que cena a pessoa está, de 0 a 2, com frações durante a travessia. */
 function cena() {
