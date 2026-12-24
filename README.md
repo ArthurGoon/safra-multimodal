@@ -4,7 +4,7 @@
 
 Dá para estimar quanto uma área de plantio vai produzir juntando os dados da lavoura, a chuva e um mapa de vegetação?
 
-[![O pincel abre falhas na lavoura e a previsão cai de 6,4 para menos de 6 toneladas por hectare; depois, uma seca de cinco semanas atravessa a estação e a irrigação protege a colheita](docs/painel.gif)](https://arthurgoon.github.io/safra-multimodal/)
+[![O pincel abre falhas na lavoura e a previsão cai de 6,4 para cerca de 6 toneladas por hectare; depois, uma seca de cinco semanas atravessa a estação e a irrigação protege a colheita](docs/painel.gif)](https://arthurgoon.github.io/safra-multimodal/)
 
 ### **[Abrir a lavoura e mexer na previsão](https://arthurgoon.github.io/safra-multimodal/)**
 
