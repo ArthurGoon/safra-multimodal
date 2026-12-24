@@ -369,7 +369,7 @@ function apontar(s) {
   }
   const chove = Math.max(0, 1 - Math.abs(s - 1) * 2.2), agua = comSeca(estado.chuva, estado.seca).reduce((x, y) => x + y, 0) / 1250;
   Object.assign(terra.clima, { foco: s <= 1 ? 0.8 * suave(s) : 0.8 + 0.2 * f, pixels: suave((s - 1.35) / 0.6), chuva: chove * limitar(agua, 0.15, 1) * 0.8 });
-  const chao = $("no-chao"), some = 1 - suave(s * (estreita() ? 8 : 3));
+  const chao = $("no-chao"), some = 1 - suave(estreita() ? s * 8 : (s - 0.12) * 3);
   chao.style.opacity = some;
   chao.style.visibility = some > 0.01 ? "" : "hidden";
   if (some > 0.01) {

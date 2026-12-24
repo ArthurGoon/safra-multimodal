@@ -54,6 +54,7 @@ function corrida(modelos) {
   svg(palha, "rect", { width: 22, height: 9, fill: "#3a2616" });
   svg(palha, "line", { x1: 0, x2: 14, y1: 2.5, y2: 2.5, stroke: "#7a5b2b", "stroke-width": 1.6 });
   svg(palha, "line", { x1: 12, x2: 22, y1: 7, y2: 7, stroke: "#664a24", "stroke-width": 1.6 });
+  const menor = Math.min(...modelos.map((m) => m.valor));
   const carros = modelos.map((m, k) => {
     const y = topo + k * faixa, meio = y + (estreita ? 74 : 60), destaque = k === modelos.length - 1;
     const nome = svg(s, "text", { x: zero + 12, y: y + 22, style: `font-size:${estreita ? 16 : 18}px;font-weight:700` }, m.nome);
@@ -70,7 +71,7 @@ function corrida(modelos) {
     comDica(resta, `${num(m.valor, 3)} t/ha de erro típico`, m.nome);
     valor.textContent = num(m.valor, 2);
     return (t) => {
-      const v = 1.2 + (m.valor - 1.2) * suave(t * (1 + 0.18 * (modelos.length - 1 - k))), px = x(v);
+      const v = Math.max(m.valor, 1.2 - (1.2 - menor) * suave(t)), px = x(v); // andam juntas; cada uma para no seu erro
       resta.setAttribute("width", px - zero);
       carro.setAttribute("transform", `translate(${px + 4} ${meio})`);
       const cabe = px + 76 + (estreita ? 62 : 80) < L;
