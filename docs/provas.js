@@ -135,7 +135,7 @@ function fontes(f) {
     const v = f[k], lado = v * escala, x = nomeado + c * celula, y = 28 + l * (alto + 14), forte = k === "as três", maximo = 0.81 * escala;
     svg(s, "rect", { x, y, width: maximo, height: maximo, fill: "url(#colhido)", opacity: 0.55 });
     svg(s, "rect", { x, y: y + maximo - lado, width: lado, height: lado, fill: forte ? COR.trigo : COR.argila });
-    svg(s, "text", { x: x + 9, y: y + maximo - 11, class: "cheio", style: `font-size:${L < 420 ? 25 : 32}px;fill:${COR.noite}` }, num(v, 2));
+    svg(s, "text", { x: x + 9, y: y + maximo - 11, class: "cheio", style: `font-size:${L < 420 ? 22 : 32}px;fill:${COR.noite}` }, num(v, 2));
   });
 }
 

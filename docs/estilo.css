@@ -128,7 +128,7 @@ svg text{font-family:Lato,sans-serif;font-size:15px;fill:var(--palha)}svg .eixo{
 @media(min-width:901px){.parte{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:900px){
   body{font-size:16px}
-  .placar{display:block;position:sticky;top:0;z-index:5;margin-top:-58px;height:58px;padding:0 var(--margem);background:var(--noite);border-bottom:2px solid var(--argila);opacity:0;pointer-events:none;transition:opacity .25s;font-size:16px;line-height:56px;white-space:nowrap;overflow:hidden}
+  .placar{display:block;position:sticky;top:0;z-index:5;margin-top:-58px;height:58px;padding:0 var(--margem);background:var(--noite);border-bottom:2px solid var(--argila);opacity:0;pointer-events:none;transition:opacity .25s;font-size:16px;line-height:56px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .placar.ligado{opacity:1}.placar b{font-family:Adventor,sans-serif;font-size:34px;letter-spacing:-.05em;vertical-align:-3px}
   .placar span{color:var(--apagado);font-size:14px;margin-left:8px}
   .veu{background:linear-gradient(rgba(30,17,11,.90),rgba(30,17,11,.80) 27%,transparent 40%,transparent 72%,rgba(30,17,11,.85) 84%)}

@@ -75,7 +75,7 @@ function receber(r) {
     if (mostrado) alvoNumero = r.atual;
     return acordar();
   }
-  if (r.tipo === "secas") secas = r;
+  if (r.tipo === "secas") secas = { ...r, de: semASeca() };
   else {
     resposta = r;
     alvoNumero = r.semExemplo ? null : r.atual;
@@ -129,8 +129,12 @@ function contar(r) {
   contar.espera = setTimeout(() => ($("anuncio").textContent = `Colheita prevista: ${num(atual)} toneladas por hectare. ${situacao()}.`), 700);
 }
 
+/** Tudo o que define a curva das secas: ela só não depende de onde a seca está agora. */
+const semASeca = () => JSON.stringify({ ...estado, seca: 0 });
+
 function contarSeca() {
   const p = $("leitura-seca"), t = $("t2"), livre = secas;
+  if (livre && (livre.de !== semASeca() || !livre.completa)) return; // a conta deste talhão ainda não chegou
   if (!livre || livre.semSeca === null) return (t.textContent = "Quase não choveu depois do plantio");
   const { pior, semSeca } = livre;
   if (pior.esta < 0.25) t.textContent = estado.irrigado ? "Com irrigação, a seca quase não muda a previsão" : `Plantando na ${estado.semana}ª semana, a seca quase não muda a previsão`;
