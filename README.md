@@ -24,19 +24,19 @@ O erro é o RMSE, um erro típico que pesa mais os erros grandes.
 |---|---:|---:|---:|---:|
 | Milho | 5,2 | 0,53 | 0,64 | 88% |
 | Soja | 1,9 | 0,27 | 0,37 | 90% |
-| Trigo | 2,3 | 0,24 | 0,32 | 84% |
+| Trigo | 2,3 | 0,24 | 0,32 | 83% |
 
 ## O que os dados mostram
 
-**A chuva conta a partir do plantio.** Pela semana do calendário, a relação com a produtividade é fraca, porque cada área é plantada em uma data. Contada a partir do plantio, ela aparece, mais forte entre 2 e 11 semanas depois. Sem esse alinhamento, o erro do LightGBM sobe de 0,48 para 0,53. Na página dá para ver o efeito: a mesma seca de cinco semanas tira cerca de um terço da colheita prevista do milho típico quando cai logo depois do plantio, e nada quando cai no fim da estação.
+**A chuva conta a partir do plantio.** Pela semana do calendário, a relação com a produtividade é fraca, porque cada área é plantada em uma data. Contada a partir do plantio, ela aparece, mais forte entre cerca de 2 e 11 semanas depois. Sem esse alinhamento, o erro do LightGBM sobe de 0,48 para 0,53. Na página dá para ver o efeito: cinco semanas sem chuva tiram cerca de um terço da colheita prevista do milho típico quando vêm logo depois do plantio, e nada quando vêm no fim da estação.
 
 ![Relação entre a chuva de cada semana e a produtividade, pelo calendário e pelo plantio](figuras/chuva.png)
 
-**Manchas com pouca vegetação custam caro.** Na soja, as áreas sem manchas no mapa produzem em média 2,4 t/ha, e as que têm cinco ou mais, 1,3.
+**Áreas com mais manchas de pouca vegetação produzem menos.** Na soja, as áreas sem manchas no mapa produzem em média 2,4 t/ha, e as que têm cinco ou mais, 1,3.
 
 ![Produtividade média conforme o número de manchas no mapa, por cultura](figuras/manchas.png)
 
-**Linhas finas no mapa não atrapalham a produção.** O mapa também tem riscos claros de um pixel de largura, que confundem um modelo que só mede quanto do mapa está ralo. Com cultura, região, solo e adubo iguais, mais manchas acompanham uma produção menor, e mais linhas, não. Um filtro separa os dois casos: ele marca o que tem menos vegetação que o entorno e depois apaga o que é estreito demais. O exemplo abaixo é fictício.
+**Linhas finas no mapa não atrapalham a produção.** O mapa também tem riscos de pouca vegetação com um pixel de largura, que confundem um modelo que só mede quanto do mapa está ralo. Com cultura, região, solo e adubo iguais, mais manchas acompanham uma produção menor, e mais linhas, não. Um filtro separa os dois casos: ele marca o que tem menos vegetação que o entorno e depois apaga o que é estreito demais. O exemplo abaixo é fictício.
 
 ![Mapa fictício com duas manchas e uma linha, antes e depois do filtro](figuras/mapa.png)
 
@@ -62,7 +62,7 @@ mapa    -> original + 2 filtros -> CNN ---------------+
 2. **Chuva.** Uma GRU, rede que lê a série semana a semana e guarda memória, acumula a água desde o plantio.
 3. **Mapa.** Uma CNN, rede própria para imagens, lê o mapa de 16 por 16 pixels e as duas versões filtradas. No treino, os mapas são girados, espelhados e recebem linhas finas desenhadas ao acaso, para a rede aprender a ignorá-las.
 4. **Validação.** Os dados foram divididos em cinco partes. Cada uma foi prevista pela média de três redes treinadas só com as outras quatro.
-5. **Comparação.** O LightGBM recebeu as mesmas informações já resumidas (somas de chuva depois do plantio, medidas das manchas). Para a comparação ser justa, 16 configurações dele foram testadas, e a melhor virou a referência.
+5. **Comparação.** O LightGBM recebeu as mesmas informações já resumidas (somas de chuva depois do plantio, medidas das manchas). Para a comparação ser justa, 15 configurações dele foram testadas, e a melhor virou a referência.
 
 | Modelo | Erro (t/ha) |
 |---|---:|
@@ -133,7 +133,7 @@ A PyTorch network that estimates crop yield (tonnes per hectare) for 16,000 corn
 
 - In 5-fold cross-validation it reaches an RMSE of 0.38 t/ha, 20% lower than the best LightGBM. Predicting the crop average gives 1.09.
 - Crop type alone explains 66% of the variation. The network explains 88% of what is left.
-- Rainfall matters when counted from planting, mostly from week 2 to week 11. Compact bare patches on the map lower yield, thin lines do not.
+- Rainfall matters when counted from planting, mostly from week 2 to week 11. More compact bare patches on the map go with lower yield, more thin lines do not.
 - Replacing 1D convolutions with a GRU on the rainfall series lowered the error from 0.40 to 0.38. Hand-made patch filters helped LightGBM but not the network, which learns them by itself.
 
 The data comes from a university course and looks simulated, so expect a larger error on real fields. On the [interactive page](https://arthurgoon.github.io/safra-multimodal/) (in Portuguese) you paint bare patches on a fictional plot, drag a drought across the season and watch the network, running in the browser, redo the forecast.

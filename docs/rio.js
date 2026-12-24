@@ -3,7 +3,7 @@
 import { COR, escrever, num, preparar, sorteio } from "./desenho.js";
 
 export const FONTES = ["lavoura", "chuva", "mapa"];
-const GRAOS = 1500, CURVA = 22, NOMES = { lavoura: "solo e adubo", chuva: "chuva", mapa: "mapa" };
+const GRAOS = 1500, CURVA = 22, NOMES = { lavoura: "lavoura", chuva: "chuva", mapa: "mapa" };
 
 export class Rio {
   constructor(canvas) {
@@ -93,12 +93,25 @@ export class Rio {
     }
     ctx.globalAlpha = 1;
     if (largo) {
-      const rotulo = (texto, nome, x, y, cor) => {
-        escrever(ctx, texto, x, y, { cor, tamanho: 34, peso: 700, fonte: "Adventor" });
-        if (y >= 60) escrever(ctx, nome, x + 2, y - 36, { tamanho: 16 });
+      const rotulo = (texto, nome, x, y, cor, sai) => {
+        const w = escrever(ctx, texto, x, y, { cor, tamanho: 34, peso: 700, fonte: "Adventor" });
+        if (sai && y < 60) escrever(ctx, nome, x + w + 10, y, { tamanho: 16 });
+        else if (y >= 60) escrever(ctx, nome, x + 2, y - 36, { tamanho: 16 });
       };
       for (const e of vivas) rotulo(`+${num(e.v, 2)}`, NOMES[e.nome], Math.min(margem + 4, X(trechos[0].a) - (e.y - CURVA - e.v * escala < 72 ? 84 : 104)), e.y - CURVA - e.v * escala - 12, "#c3d676");
-      for (const f of perdas) rotulo(`−${num(-f.v, 2)}`, NOMES[f.nome], X(f.b) + CURVA + 14, f.y + CURVA - 12, COR.barro);
+      for (const f of perdas) {
+        const x = X(f.b) + CURVA + 14, y = f.y + CURVA - 12, grossura = -f.v * escala;
+        if (grossura < 48) rotulo(`−${num(-f.v, 2)}`, NOMES[f.nome], x, y, COR.barro, true);
+        else { // braço largo: o rótulo vai dentro dele, contornado para os grãos não atrapalharem
+          const meio = f.y + CURVA + grossura / 2 + 12, dentro = Math.min(x + 8, L - 168), texto = `−${num(-f.v, 2)}`;
+          Object.assign(ctx, { lineWidth: 9, lineJoin: "round", strokeStyle: "#6d2f17", textAlign: "left", font: "700 34px Adventor, sans-serif" });
+          ctx.strokeText(texto, dentro, meio);
+          const w = escrever(ctx, texto, dentro, meio, { tamanho: 34, peso: 700, fonte: "Adventor" });
+          ctx.font = "700 16px Lato, sans-serif";
+          ctx.strokeText(NOMES[f.nome], dentro + w + 10, meio);
+          escrever(ctx, NOMES[f.nome], dentro + w + 10, meio, { tamanho: 16, peso: 700 });
+        }
+      }
     }
     return mexendo;
   }

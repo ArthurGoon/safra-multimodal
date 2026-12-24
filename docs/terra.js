@@ -341,6 +341,12 @@ export class Terra {
     this.troca = 0;
   }
 
+  /** O pincel tocou: metade da mudança aparece já no próximo quadro, o resto vem em seguida. */
+  marcar() {
+    for (const [de, para] of [[this.mapa, this.alvo], [this.liso, this.alvoLiso]]) for (let k = 0; k < de.length; k++) de[k] += (para[k] - de[k]) * 0.5;
+    this.mapaNovo = true;
+  }
+
   medir() {
     const r = this.canvas.getBoundingClientRect();
     this.largura = r.width || innerWidth;
@@ -399,7 +405,7 @@ export class Terra {
   /** Um quadro. `dt` em segundos; devolve true enquanto o mapa ainda está mudando. */
   desenhar(tempo, dt) {
     let mudou = this.mapaNovo ?? true;
-    const passo = 1 - Math.exp(-dt * 7);
+    const passo = 1 - Math.exp(-dt * 9);
     let resto = 0;
     for (let k = 0; k < this.mapa.length; k++) {
       const d = this.alvo[k] - this.mapa[k];

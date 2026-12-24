@@ -11,31 +11,31 @@
    "id": "lightgbm_simples",
    "nome": "LightGBM, sem as medidas das manchas",
    "rmse": 0.5503,
-   "explicado_dentro_da_cultura": 0.7455
+   "explicado_dentro_da_cultura": 0.74547
   },
   {
    "id": "lightgbm",
    "nome": "LightGBM, com as medidas das manchas",
    "rmse": 0.4831,
-   "explicado_dentro_da_cultura": 0.8038
+   "explicado_dentro_da_cultura": 0.80383
   },
   {
    "id": "lightgbm_ajustado",
    "nome": "LightGBM ajustado, média de 3 modelos",
    "rmse": 0.4729,
-   "explicado_dentro_da_cultura": 0.812
+   "explicado_dentro_da_cultura": 0.81203
   },
   {
    "id": "rede_chuva_cnn",
    "nome": "Rede, com convoluções na chuva",
    "rmse": 0.3983,
-   "explicado_dentro_da_cultura": 0.8667
+   "explicado_dentro_da_cultura": 0.86667
   },
   {
    "id": "rede_mapa_simples",
    "nome": "Rede, sem os filtros do mapa",
    "rmse": 0.3804,
-   "explicado_dentro_da_cultura": 0.8784
+   "explicado_dentro_da_cultura": 0.87837
   },
   {
    "id": "rede_completa",
@@ -231,8 +231,8 @@
     "rede_completa": 0.5286
    },
    "explicado": {
-    "rede_completa": 0.8755,
-    "lightgbm_ajustado": 0.819
+    "rede_completa": 0.87552,
+    "lightgbm_ajustado": 0.81897
    },
    "erro_mediano_pct": 0.0691,
    "erro_90_painel": 0.857,
@@ -292,8 +292,8 @@
     "rede_completa": 0.2743
    },
    "explicado": {
-    "rede_completa": 0.8979,
-    "lightgbm_ajustado": 0.8145
+    "rede_completa": 0.89795,
+    "lightgbm_ajustado": 0.81448
    },
    "erro_mediano_pct": 0.095,
    "erro_90_painel": 0.437,
@@ -353,8 +353,8 @@
     "rede_completa": 0.2443
    },
    "explicado": {
-    "rede_completa": 0.835,
-    "lightgbm_ajustado": 0.7255
+    "rede_completa": 0.83497,
+    "lightgbm_ajustado": 0.72546
    },
    "erro_mediano_pct": 0.0707,
    "erro_90_painel": 0.422,

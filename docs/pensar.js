@@ -40,14 +40,22 @@ export class Pensador {
       return this.semExemplo(caso) ? null : this.calculo.prever(caso);
     };
     const curva = { pedido, tipo: "secas", completa: false, semSeca: prever(t.chuva, t.irrigado), secas: [], pior: {} };
-    const outra = [];
-    for (let inicio = 0; inicio <= SEMANAS - SECA; inicio++) {
+    const ultima = SEMANAS - SECA, uma = async (inicio) => {
       await new Promise((ok) => setTimeout(ok));
-      if (this.pedido !== pedido) return;
-      const chuva = comSeca(t.chuva, inicio);
-      curva.secas.push(prever(chuva, t.irrigado));
-      outra.push(prever(chuva, !t.irrigado));
-    }
+      if (this.pedido === pedido) curva.secas[inicio] = prever(comSeca(t.chuva, inicio), t.irrigado);
+      return this.pedido === pedido;
+    };
+    // primeiro uma semana a cada quatro, com o meio interpolado, para a curva já andar; depois as outras
+    const marcos = [...Array(9).keys()].map((k) => 4 * k).concat(ultima);
+    for (const inicio of marcos) if (!(await uma(inicio))) return;
+    const rascunho = [...curva.secas];
+    marcos.slice(1).forEach((fim, k) => {
+      const [de, a, b] = [marcos[k], rascunho[marcos[k]], rascunho[fim]];
+      for (let i = de + 1; i < fim; i++) rascunho[i] = a === null || b === null ? null : a + ((b - a) * (i - de)) / (fim - de);
+    });
+    this.responder({ ...curva, secas: rascunho });
+    for (let inicio = 0; inicio <= ultima; inicio++) if (!marcos.includes(inicio) && !(await uma(inicio))) return;
+    const outra = curva.secas.map((_, inicio) => prever(comSeca(t.chuva, inicio), !t.irrigado)); // a chuva já está na memória, só muda a tabela
     const perda = (base, lista) => (base === null ? null : base - Math.min(...lista.filter((v) => v !== null)));
     curva.pior = { esta: perda(curva.semSeca, curva.secas), outra: perda(prever(t.chuva, !t.irrigado), outra) };
     curva.completa = true;

@@ -10,7 +10,7 @@ const p = new Pensador(JSON.parse(readFileSync(new URL("modelo.json", docs))), p
 const milho = { ...tipico(0, 0), seca: null };
 await p.pensar(1, milho);
 await p.pensar(2, { ...milho, irrigado: true });
-const [normal, irrigado] = respostas.filter((r) => r.tipo === "secas");
+const [normal, irrigado] = respostas.filter((r) => r.tipo === "secas" && r.completa);
 // a mesma conta tirando sempre 60 mm, para o vale não depender de quanto chovia em cada semana
 const iguais = Array.from({ length: 41 - SECA }, (_, k) => {
   const janela = milho.chuva.slice(k, k + SECA).reduce((a, b) => a + b, 0);

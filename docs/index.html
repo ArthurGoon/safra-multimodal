@@ -41,7 +41,7 @@
       <noscript><p class="aviso">Esta página precisa de JavaScript. Os resultados também estão no <a href="https://github.com/ArthurGoon/safra-multimodal">repositório do projeto</a>.</p></noscript>
       <p class="aviso" id="falha" hidden>Não foi possível carregar a rede. Recarregue a página ou veja os resultados no <a href="https://github.com/ArthurGoon/safra-multimodal">repositório do projeto</a>.</p>
     </div>
-    <p class="prova">Em 16 mil talhões que ela não viu no treino, errou <b><span data-n="erro">0,38</span> t/ha</b> em uma colheita média de 3,2. É <b data-n="reducao">20%</b> menos que o LightGBM, o melhor concorrente testado. <a href="#prova">Ver a prova</a></p>
+    <p class="prova">Em 16 mil talhões, sempre fora do treino, redes como esta erraram <b><span data-n="erro">0,38</span> t/ha</b> em uma colheita média de 3,2. É <b data-n="reducao">20%</b> menos que o LightGBM, o modelo de comparação. <a href="#prova">Ver a prova</a></p>
     <div class="campo" data-campo="0"></div>
     <div class="bancada">
       <div class="grupo" role="group" aria-label="Cultura" id="culturas">
@@ -56,7 +56,7 @@
 
   <section class="cena chuva" id="chuva" aria-labelledby="t2">
     <div class="fala">
-      <h2 id="t2">A mesma seca custa caro ou nada. Depende da semana</h2>
+      <h2 id="t2">Cinco semanas secas custam caro ou nada. Depende da semana</h2>
       <p id="leitura-seca"></p>
     </div>
     <div class="campo" data-campo="1"></div>
@@ -88,7 +88,7 @@
     <div class="fluxo">
       <div class="fonte" data-fonte="lavoura">
         <div class="entrada">
-          <h3>Solo e adubo</h3>
+          <h3>Lavoura: solo, adubo e irrigação</h3>
           <label class="regua">Qualidade do solo <b id="v-solo"></b><input type="range" id="solo" min="0.05" max="0.95" step="0.05"></label>
           <label class="regua">Adubo <b id="v-adubo"></b><input type="range" id="adubo" min="0" max="320" step="10"></label>
         </div>
@@ -118,7 +118,7 @@
       </div>
       <p class="foz"><b data-previsao></b> t/ha<span>seu talhão</span></p>
     </div>
-    <p class="nota" id="compensa" hidden>A irrigação conta como parte da lavoura e repõe a chuva que faltou. Por isso as duas partes têm sinais opostos.</p>
+    <p class="nota" id="compensa" hidden>A irrigação conta na parte da lavoura. Ela compensa um pouco da chuva que faltou.</p>
   </section>
 </div>
 
@@ -141,10 +141,11 @@
   <h2 id="t5">Até onde dá para confiar</h2>
   <div class="colunas">
     <p><b>Os talhões daqui são inventados.</b> A chuva e o mapa são desenhados por fórmula, com médias parecidas com as da base. A base é de uma disciplina da UFSCar (Laboratório de Estatística Aplicada, 2026) e não é publicada.</p>
-    <p><b>Os dados parecem simulados.</b> No campo, o erro tende a ser maior. A rede descreve o padrão da base, não prova causa e não recomenda dose de adubo.</p>
+    <p><b>Os dados parecem simulados.</b> No campo, o erro tende a ser maior. A rede descreve o padrão da base, não prova causa e não recomenda dose de adubo. Na base, por exemplo, a soja com muito adubo colhe menos.</p>
     <p id="origem"></p>
     <p><b>O vale da seca não vem só da quantidade de chuva.</b> No talhão típico de milho, tirar os mesmos 60 mm custa até <b>1,0 t/ha</b> na pior semana e nada da 26ª em diante.</p>
-    <p><b>O peso de cada fonte</b> é o valor de Shapley: a média de todas as ordens em que as três podem mudar, do talhão típico (solo 0,55, adubo de 160 kg/ha, plantio na 10ª semana, sem irrigação e com duas falhas) até o seu. As três partes somam exatamente a diferença.</p>
+    <p><b>O peso de cada fonte</b> é o valor de Shapley: a média de todas as ordens em que as três podem mudar, do talhão típico (solo 0,55, adubo de 160 kg/ha, plantio na 10ª semana, sem irrigação e com duas falhas) até o seu. As três partes somam exatamente a diferença. A semana do plantio conta na parte da chuva, e a irrigação, na da lavoura.</p>
+    <p><b>O talhão típico rende mais que a maioria.</b> Ele tem valores do meio da base e nenhum problema grave, e isso é menos comum do que parece: cerca de três em cada quatro talhões da mesma cultura colhem menos.</p>
   </div>
   <p class="assina"><a href="https://github.com/ArthurGoon/safra-multimodal">Código, método e resultados completos</a> <span>Arthur Gon</span></p>
 </section>

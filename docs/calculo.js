@@ -16,10 +16,15 @@ export class Calculadora {
     return this.guardados.get(chave);
   }
 
+  /** A rede só vê a chuva do plantio em diante: o que caiu antes não muda o resumo. */
+  agua(cultura, semana, chuva) {
+    return this.lembrar(`c${JSON.stringify([cultura, semana, chuva.slice(semana - 1)])}`, () => this.rede.resumoChuva(chuva, semana, cultura));
+  }
+
   resumos({ cultura, regiao, solo, area, adubo, semana, irrigado, chuva, manchas, linhas }) {
     return {
       tabela: this.rede.resumoTabela({ cultura, regiao, solo, area, adubo, semana, irrigado }),
-      agua: this.lembrar(`c${JSON.stringify([cultura, semana, chuva])}`, () => this.rede.resumoChuva(chuva, semana, cultura)),
+      agua: this.agua(cultura, semana, chuva),
       mapas: this.lembrar(`m${JSON.stringify([solo, manchas, linhas])}`, () => this.rede.resumoMapa(desenharMapa(solo, manchas, linhas))),
     };
   }
@@ -31,7 +36,7 @@ export class Calculadora {
 
   /** Estimativa imediata, com o mapa lido em uma posição em vez de oito. Só serve para o número já sair andando. */
   estimar(t) {
-    const tabela = this.rede.resumoTabela(t), agua = this.lembrar(`c${JSON.stringify([t.cultura, t.semana, t.chuva])}`, () => this.rede.resumoChuva(t.chuva, t.semana, t.cultura));
+    const tabela = this.rede.resumoTabela(t), agua = this.agua(t.cultura, t.semana, t.chuva);
     return this.rede.juntar(t.cultura, tabela, agua, [this.rede.resumoMapaOrientado(desenharMapa(t.solo, t.manchas, t.linhas))]);
   }
 

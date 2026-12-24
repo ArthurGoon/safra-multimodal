@@ -143,7 +143,7 @@ function fontes(f) {
 export function mostrarProvas(dados) {
   const m = Object.fromEntries(dados.modelos.map((l) => [l.id, l])), melhor = m[dados.referencia], c = dados.comparacoes.rede_x_lightgbm;
   $("t4").textContent = `A rede erra ${pct(c.reducao)} menos que o melhor modelo de comparação`;
-  $("lide-prova").textContent = `Os ${num(dados.talhoes, 0)} talhões da base foram divididos em cinco partes, e cada parte foi prevista por redes treinadas só com as outras quatro. A colheita média é de 3,2 t/ha. O modelo de comparação é o LightGBM, uma combinação de árvores de decisão, na melhor de 16 configurações.`;
+  $("lide-prova").textContent = `Os ${num(dados.talhoes, 0)} talhões da base foram divididos em cinco partes, e cada parte foi prevista por redes treinadas só com as outras quatro. A colheita média é de 3,2 t/ha. O modelo de comparação é o LightGBM, uma combinação de árvores de decisão, na melhor de 15 configurações.`;
   corrida([{ nome: "Média da cultura", valor: m.media.rmse, detalhe: "sem modelo nenhum" }, { nome: "LightGBM ajustado", valor: melhor.rmse, detalhe: "recebe chuva e mapa já resumidos" },
     { nome: "Rede neural", valor: m.rede_completa.rmse, detalhe: "lê a tabela, a chuva e o mapa" }]);
   $("dentro").textContent = `Só saber a cultura já explica ${pct(dados.r2_so_cultura)} da variação. Do que sobra, a rede explica ${pct(m.rede_completa.explicado_dentro_da_cultura)}. Cada ponto é um décimo dos talhões, na escala da cultura; a faixa é o erro típico.`;

@@ -132,7 +132,7 @@ def main():
     estudos = json.loads(ESTUDOS.read_text())
 
     def explicado(nome, quais=slice(None)):
-        return round(1 - rmse(y[quais], fora[nome][quais]) ** 2 / rmse(y[quais], fora["media"][quais]) ** 2, 4)
+        return round(1 - rmse(y[quais], fora[nome][quais]) ** 2 / rmse(y[quais], fora["media"][quais]) ** 2, 5)
 
     saida = {
         "talhoes": len(y),

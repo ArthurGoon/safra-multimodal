@@ -101,14 +101,14 @@ function contar(r) {
     return;
   }
   const { atual, referencia, partes } = r, erro = dados.culturas[nome].erro_90_painel, n = estado.manchas.length, riscos = estado.linhas.length;
-  const faixa = `Em 9 de cada 10 talhões de ${nome}, o colhido fica a até ${num(erro)}\u00a0t/ha do previsto.`;
+  const faixa = `Em 9 de cada 10 talhões de ${nome}, o colhido fica a até ${num(Math.ceil(erro * 10) / 10)}\u00a0t/ha do previsto.`;
   const efeito = [];
   if (n) efeito.push(`${n === 1 ? "A falha tira" : `As ${n} falhas tiram`} ${num(Math.max(0, r.semNada - r.semRiscos))}\u00a0t/ha`);
   const muda = r.atual - r.semRiscos, doRisco = Math.abs(muda) < 0.05 ? `não ${riscos === 1 ? "muda" : "mudam"} nada` : `${riscos === 1 ? "muda" : "mudam"} a conta em ${comSinal(muda)}`;
   if (riscos) efeito.push(`${riscos === 1 ? "o risco" : `os ${riscos} riscos`} ${doRisco}`);
   let texto = efeito.length ? `${efeito.join("; ")}. ` : "Nenhuma falha no mapa. ";
   if (riscos && !n) texto = `${riscos === 1 ? "O risco" : `Os ${riscos} riscos`} ${doRisco}${/\d/.test(doRisco) ? "\u00a0t/ha" : ""}. `;
-  if (riscos) texto += "A rede treinou com riscos ao acaso e aprendeu a quase ignorá-los.";
+  if (riscos) texto += `Na base, riscos finos não reduzem a colheita${Math.abs(muda) < 0.2 ? ", e a rede quase os ignora" : ""}.`;
   else texto += n ? `Um talhão típico tem duas falhas. ${faixa}` : faixa;
   if (n >= MAX_MANCHAS) texto = `${efeito.join("; ")}. A base quase não tem talhão com mais de sete: na próxima, a mais antiga se recupera.`;
   $("leitura-mapa").textContent = texto;
@@ -118,14 +118,14 @@ function contar(r) {
   $("tipico-chao").textContent = `o típico rende ${num(referencia)}`;
 
   const [maior] = FONTES.map((f) => [f, partes[f]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
-  const quem = { lavoura: "o solo e o adubo", chuva: "a chuva", mapa: "o mapa" }[maior[0]];
+  const quem = { lavoura: estado.irrigado ? "o solo, o adubo e a irrigação" : "o solo e o adubo", chuva: "a chuva", mapa: "o mapa" }[maior[0]];
   $("t3").textContent = Math.abs(maior[1]) < 0.05 ? "Este talhão rende como o típico" : `Na conta da rede, ${quem} ${maior[1] < 0 ? (maior[0] === "lavoura" ? "tiraram" : "tirou") : (maior[0] === "lavoura" ? "somaram" : "somou")} ${num(Math.abs(maior[1]))}\u00a0t/ha`;
   for (const f of FONTES) {
     const e = $(`parte-${f}`), v = partes[f];
     e.className = `parte ${v > 0.005 ? "ganha" : v < -0.005 ? "perde" : ""}`;
     e.innerHTML = `${comSinal(v, 2)}<span>t/ha</span>`;
   }
-  $("compensa").hidden = !(estado.irrigado && partes.chuva < -0.1);
+  $("compensa").hidden = !(estado.irrigado && partes.chuva < -0.1 && partes.lavoura > 0.1);
   clearTimeout(contar.espera); // o leitor de tela só ouve o valor em que a pessoa parou
   contar.espera = setTimeout(() => ($("anuncio").textContent = `Colheita prevista: ${num(atual)} toneladas por hectare. ${situacao()}.`), 700);
 }
@@ -138,13 +138,17 @@ function contarSeca() {
   if (!livre || livre.de !== semASeca() || !livre.completa) return; // a conta deste talhão ainda não chegou
   if (livre.semSeca === null) return (t.textContent = "Quase não choveu depois do plantio");
   const { pior, semSeca } = livre;
-  if (pior.esta < 0.25) t.textContent = estado.irrigado ? "Com irrigação, a seca quase não muda a previsão" : `Plantando na ${estado.semana}ª semana, a seca quase não muda a previsão`;
-  else if (estado.irrigado) t.textContent = `Com irrigação, a pior seca tira ${num(pior.esta)}\u00a0t/ha${pior.outra === null ? "" : `, e não ${num(pior.outra)}`}`;
-  else t.textContent = `A mesma seca tira ${num(pior.esta)}\u00a0t/ha ou nada. Depende da semana`;
+  if (pior.esta < 0.25) {
+    t.textContent = estado.irrigado ? "Com irrigação, a seca quase não muda a previsão"
+      : aguaNaJanela(estado.chuva, estado.semana) < 200 ? `Plantando na ${estado.semana}ª semana já falta água, e mais uma seca pesa pouco` // a perda já aconteceu
+        : `Plantando na ${estado.semana}ª semana, a seca quase não muda a previsão`;
+  }
+  else if (estado.irrigado) t.textContent = `Com irrigação, a pior seca tira ${num(pior.esta)}\u00a0t/ha${pior.outra === null || pior.outra < pior.esta + 0.1 ? "" : `, e não ${num(pior.outra)}`}`;
+  else t.textContent = `Cinco semanas secas tiram ${num(pior.esta)}\u00a0t/ha ou nada. Depende da semana`;
   if (estado.seca === null) return (p.textContent = "Ligue a seca e arraste pelas semanas para achar a hora em que a água faz falta.");
   const agora = livre.secas[estado.seca], tirou = Math.round(estado.chuva.slice(estado.seca, estado.seca + SECA).reduce((a, b) => a + b, 0));
   const depois = estado.seca + SECA < estado.semana ? "Acaba antes do plantio." : estado.seca >= estado.semana + 11 ? "A lavoura já passou da hora em que mais precisa de água." : "";
-  p.innerHTML = agora == null ? "" : `Seca da ${estado.seca + 1}ª à ${estado.seca + SECA}ª semana: ${tirou} mm de chuva a menos e <b>${semSeca - agora < 0.05 ? "nada" : `${num(semSeca - agora)}\u00a0t/ha`}</b> ${semSeca - agora < 0.05 ? "perdido" : "perdidas"}. ${depois}`;
+  p.innerHTML = agora == null ? "Com essa seca, sobra água de menos para a rede estimar." : `Seca da ${estado.seca + 1}ª à ${estado.seca + SECA}ª semana: ${tirou} mm de chuva a menos e <b>${semSeca - agora < 0.05 ? "nada" : `${num(semSeca - agora)}\u00a0t/ha`}</b> ${semSeca - agora < 0.05 ? "perdido" : "perdidas"}. ${depois}`;
 }
 
 function escreverNumero() {
@@ -170,9 +174,13 @@ function pintar(q, arrastando, com = pincel) {
     if (arrastando && longe.length < estado.manchas.length) return;
     // um toque ao lado de uma falha traz a falha para o lugar do toque
     mudar({ manchas: [...longe, [i, j]].slice(-MAX_MANCHAS) }); // passou do limite, a mais antiga se recupera
+    terra.marcar();
   } else if (com === "cura") {
     const manchas = estado.manchas.filter(([a, b]) => Math.hypot(a - i, b - j) > 2.2), linhas = estado.linhas.filter((l) => distancia(i, j, ...l) > 1.4);
-    if (manchas.length !== estado.manchas.length || linhas.length !== estado.linhas.length) mudar({ manchas, linhas });
+    if (manchas.length !== estado.manchas.length || linhas.length !== estado.linhas.length) {
+      mudar({ manchas, linhas });
+      terra.marcar();
+    }
   } else if (!arrastando) {
     // um toque só também risca, em uma direção nova a cada vez
     riscando = { inicio: [i, j], outras: estado.linhas.slice(1 - MAX_LINHAS) };
@@ -409,7 +417,7 @@ function quadro(agora) {
   let mexendo = false;
   if (alvoNumero !== null) {
     const d = alvoNumero - mostrado;
-    mostrado = Math.abs(d) < 0.004 ? alvoNumero : mostrado + d * (1 - Math.exp(-rapido * 8));
+    mostrado = Math.abs(d) < 0.004 ? alvoNumero : mostrado + d * (1 - Math.exp(-rapido * 12));
     mexendo ||= d !== 0;
   }
   escreverNumero();
@@ -425,6 +433,7 @@ function quadro(agora) {
     if (perto($("tempo"))) {
       if (s > 0.86 && !varreu) parado ? pararComSeca() : varrer();
       if (sujo || varrendo) {
+        if (secas) Object.assign(secas, { velha: secas.de !== semASeca(), agora: alvoNumero });
         sujo = estacao.desenhar(estado, secas, rapido, (k) => (!varrendo && varreu) || descobertas.has(k));
         mexendo ||= sujo;
       }

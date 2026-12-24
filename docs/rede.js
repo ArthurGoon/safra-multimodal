@@ -29,6 +29,22 @@ const gelu = (v) => {
 };
 const sigmoide = (x) => 1 / (1 + Math.exp(-x));
 
+/** y = pesos * x + viés. As quatro somas em paralelo deixam o navegador bem mais rápido do que uma só. */
+function multiplicar(pesos, x, vies, y) {
+  const E = x.length, resto = E & 3;
+  for (let i = 0, k = 0; i < y.length; i++) {
+    let s0 = vies[i], s1 = 0, s2 = 0, s3 = 0, j = 0;
+    for (; j < resto; j++, k++) s0 += pesos[k] * x[j];
+    for (; j < E; j += 4, k += 4) {
+      s0 += pesos[k] * x[j];
+      s1 += pesos[k + 1] * x[j + 1];
+      s2 += pesos[k + 2] * x[j + 2];
+      s3 += pesos[k + 3] * x[j + 3];
+    }
+    y[i] = s0 + s1 + s2 + s3;
+  }
+}
+
 export class Rede {
   constructor(descricao, buffer) {
     const todos = lerMeios(buffer);
@@ -71,13 +87,8 @@ export class Rede {
     for (let passo = 0; passo < x.length; passo++) {
       const t = volta ? x.length - 1 - passo : passo, xt = x[t], novo = new Float32Array(H);
       const a = new Float64Array(3 * H), r = new Float64Array(3 * H);
-      for (let i = 0; i < 3 * H; i++) {
-        let s = bi[i], q = bh[i];
-        for (let j = 0, k = i * E; j < E; j++) s += wi[k + j] * xt[j];
-        for (let j = 0, k = i * H; j < H; j++) q += wh[k + j] * h[j];
-        a[i] = s;
-        r[i] = q;
-      }
+      multiplicar(wi, xt, bi, a);
+      multiplicar(wh, h, bh, r);
       for (let i = 0; i < H; i++) {
         const reinicio = sigmoide(a[i] + r[i]), atualiza = sigmoide(a[H + i] + r[H + i]);
         novo[i] = (1 - atualiza) * Math.tanh(a[2 * H + i] + reinicio * r[2 * H + i]) + atualiza * h[i];
@@ -90,7 +101,7 @@ export class Rede {
   resumoChuva(chuva, semana, cultura) {
     const { chuva_media: m, chuva_desvio: d } = this.escala, n = SEMANAS - (semana - 1);
     let x = Array.from({ length: SEMANAS }, (_, t) =>
-      [t < n ? (chuva[semana - 1 + t] - m) / d : 0, t < n ? 1 : 0, ...this.cultura(cultura)]);
+      [t < n ? (chuva[semana - 1 + t] - m) / d : 0, t < n ? 1 : 0, ...this.cultura(cultura)]).map((v) => Float32Array.from(v));
     for (let camada = 0; camada < 2; camada++) {
       const ida = this.gru(camada, x, false), volta = this.gru(camada, x, true);
       x = ida.map((v, t) => Float32Array.from([...v, ...volta[t]]));

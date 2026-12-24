@@ -97,15 +97,17 @@ export class Estacao {
     if (secas?.semSeca) {
       const semSeca = y(secas.semSeca);
       for (let k = 0; k < SEMANAS; k++) {
-        const valor = secas.secas[k - MEIO];
-        if (valor === undefined || valor === null) continue;
         const aqui = estado.seca !== null && k === estado.seca + MEIO;
+        const valor = (aqui && secas.agora) || secas.secas[k - MEIO]; // o monte aceso é sempre o número da página
+        if (valor === undefined || valor === null) continue;
         const mostra = andar(this.vista, k, revelar(k) ? 1 : 0), t = andar(this.altura, k, valor) * mostra;
         const cx = x(k) + passo * 0.1, w = passo * 0.8, alto = y(t);
         if (mostra > 0.02) {
+          ctx.globalAlpha = secas.velha && !aqui ? 0.45 : 1; // a conta deste talhão ainda está vindo
           ctx.fillStyle = "rgba(196,104,60,.38)"; // o que faltou para a colheita sem seca
           ctx.fillRect(cx, semSeca, w, Math.max(0, alto - semSeca));
           this.monte(ctx, cx, alto, w, chao - alto, aqui, k);
+          ctx.globalAlpha = 1;
         }
         if (aqui && mostra > 0.5) escrever(ctx, num(valor), x(k) + passo / 2, alto - 7, { tamanho: estreita ? 17 : 22, peso: 700, alinha: "center", fonte: "Adventor" });
       }
@@ -125,7 +127,8 @@ export class Estacao {
           ctx.lineTo(x(k) + passo * 0.94, y(v));
           ctx.stroke();
         }
-        if (ponta) {
+        if (ponta && estreita) escrever(ctx, "― antes", m.esquerda + 4, y(topo) + 14, { tamanho: 14 });
+        else if (ponta) {
           ctx.fillStyle = COR.noite;
           ctx.fillRect(Math.max(m.esquerda, ponta[0] - 46), ponta[1] - 10, 48, 20);
           escrever(ctx, "antes", Math.max(m.esquerda, ponta[0] - 46) + 5, ponta[1] + 5, { tamanho: 14 });
