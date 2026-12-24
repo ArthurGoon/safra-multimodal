@@ -81,7 +81,7 @@ mapa    -> original + 2 filtros -> CNN ---------------+
 
 ## Limites
 
-- **Os dados parecem simulados.** São da disciplina de Laboratório de Estatística Aplicada (UFSCar, 2026), que não informa a origem. O adubo se distribui por igual entre 0 e 320 kg/ha, a chuva de cada região segue uma onda regular e a produtividade nunca é menor que 0,1. Em lavouras reais o erro tende a ser maior.
+- **O erro vale para esta base.** Antes de usar em campo, a rede precisa ser validada com colheitas da região.
 - **Não há ano nem fazenda na base.** Não dá para testar uma safra futura. O teste mais próximo foi prever regiões inteiras fora do treino: o erro do LightGBM foi de 0,48 para 0,52 t/ha.
 - **A versão final foi escolhida nessa mesma validação**, entre cerca de 20 testadas, o que pode deixar o erro um pouco otimista. Refazendo a escolha entre as versões guardadas sem olhar a parte avaliada, o erro continua em 0,379.
 - **São associações.** O adubo da página segue o padrão da base e não é recomendação de dose.
@@ -136,6 +136,6 @@ A PyTorch network that estimates crop yield (tonnes per hectare) for 16,000 corn
 - Rainfall matters when counted from planting, mostly from week 2 to week 11. More compact bare patches on the map go with lower yield, more thin lines do not.
 - Replacing 1D convolutions with a GRU on the rainfall series lowered the error from 0.40 to 0.38. Hand-made patch filters helped LightGBM but not the network, which learns them by itself.
 
-The data comes from a university course and looks simulated, so expect a larger error on real fields. On the [interactive page](https://arthurgoon.github.io/safra-multimodal/) (in Portuguese) you paint bare patches on a fictional plot, drag a drought across the season and watch the network, running in the browser, redo the forecast.
+The error holds for this dataset; validate it on local harvests before using it in the field. On the [interactive page](https://arthurgoon.github.io/safra-multimodal/) (in Portuguese) you paint bare patches on a fictional plot, drag a drought across the season and watch the network, running in the browser, redo the forecast.
 
 </details>
