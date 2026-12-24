@@ -81,7 +81,7 @@ function receber(r) {
     if (!r.completa && secas?.completa && secas.de === de) return; // só a seca andou: a curva completa continua valendo
     secas = { ...r, de };
   } else {
-    resposta = r;
+    resposta = Object.assign(r, { cultura: estado.cultura });
     alvoNumero = r.semExemplo ? null : r.atual;
     if (!mostrado && alvoNumero) mostrado = alvoNumero;
     contar(r);
@@ -89,6 +89,13 @@ function receber(r) {
   contarSeca();
   sujo = true;
   acordar();
+}
+
+/** A porcentagem sai do número que está na tela, para os dois andarem juntos. */
+function escreverVariacao() {
+  if (!resposta?.referencia || resposta.cultura !== estado.cultura || alvoNumero === null) return;
+  const d = mostrado - resposta.referencia, texto = `${Math.abs(d) < 0.05 ? "Igual à" : `${pct(Math.abs(d) / resposta.referencia)} ${d > 0 ? "acima" : "abaixo"} da`} lavoura típica de ${CULTURAS[estado.cultura]}.`;
+  for (const e of todos("[data-variacao]")) if (e.textContent !== texto) e.textContent = texto;
 }
 
 function contar(r) {
@@ -114,8 +121,7 @@ function contar(r) {
   if (riscos) texto += `Na base, riscos finos não reduzem a colheita${Math.abs(muda) < 0.2 ? ", e a rede quase os ignora" : ""}.`;
   if (n >= MAX_MANCHAS) texto = `${efeito.join("; ")}. Na próxima, a mais antiga se recupera.`;
   $("leitura-mapa").textContent = texto;
-  const d = atual - referencia;
-  todos("[data-variacao]").forEach((e) => (e.textContent = `${Math.abs(d) < 0.05 ? "Igual à" : `${pct(Math.abs(d) / referencia)} ${d > 0 ? "acima" : "abaixo"} da`} lavoura típica de ${nome}.`));
+  escreverVariacao();
   $("margem").innerHTML = `<b>Quanto ela erra.</b> ${faixa}`;
   $("v-tipico").textContent = num(referencia);
   $("tipico-chao").textContent = `a típica rende ${num(referencia)}`;
@@ -155,6 +161,7 @@ function contarSeca() {
 }
 
 function escreverNumero() {
+  escreverVariacao();
   const texto = alvoNumero === null ? "?" : num(mostrado);
   if (texto === escreverNumero.antes || !mostrado) return;
   escreverNumero.antes = texto;
