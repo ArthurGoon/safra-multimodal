@@ -112,7 +112,7 @@ python exportar_modelo.py                 # grava a rede para o navegador
 python avaliar.py                         # compara tudo e grava docs/resultados.json
 ```
 
-Sem GPU, `python rede.py --partes 1` treina uma das cinco partes em cerca de 40 minutos. É a rede usada no painel.
+Sem GPU, `python rede.py --partes 1` treina uma das cinco partes em cerca de 40 minutos. É a rede usada na página.
 
 | Arquivo | Conteúdo |
 |---|---|
@@ -123,6 +123,16 @@ Sem GPU, `python rede.py --partes 1` treina uma das cinco partes em cerca de 40 
 | `exportar_modelo.py` | Grava os pesos da rede para o navegador |
 | `docs/` | A página: `rede.js` e `calculo.js` (a rede), `terra.js` (o terreno), `estacao.js`, `rio.js` e `provas.js` (os gráficos) |
 | `testes/` | Testes da rede, do painel e dos números deste texto |
+
+<details>
+<summary>Como a página faz as contas</summary>
+
+- **A rede da página é uma só.** Ela treinou com 12.800 áreas e errou 0,38 t/ha em outras 3.200. O erro da comparação vem da média de três redes em cada parte.
+- **O peso de cada fonte** é o valor de Shapley: a média de todas as ordens em que as três podem mudar, da área típica (solo 0,55, adubo de 160 kg/ha, plantio na 10ª semana, sem irrigação e com duas falhas) até a montada pelo visitante. As três partes somam exatamente a diferença.
+- **A época da seca pesa mais que a quantidade de chuva.** Na área típica de milho, tirar os mesmos 60 mm custa até 1,0 t/ha na pior semana e nada da 26ª em diante.
+- **A área típica rende mais que a maioria.** Ela tem valores do meio da base e nenhum problema grave: cerca de três em cada quatro áreas da mesma cultura colhem menos.
+
+</details>
 
 **Ferramentas:** Python (PyTorch, LightGBM, pandas, SciPy, scikit-learn) e JavaScript no painel.
 

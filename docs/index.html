@@ -24,12 +24,12 @@
 <main>
 <div class="voo" id="voo">
   <div class="palco">
-    <canvas id="terra" tabindex="0" role="application" aria-describedby="ajuda-terra" aria-label="Talhão visto de cima. Use as setas para mover o pincel e Enter para pintar."></canvas>
+    <canvas id="terra" tabindex="0" role="application" aria-describedby="ajuda-terra" aria-label="Lavoura vista de cima. Use as setas para mover o pincel e Enter para pintar."></canvas>
     <div class="veu" id="veu"></div>
     <div class="no-chao" id="no-chao" aria-hidden="true"><b id="numero-chao">6,4</b><span>toneladas<br>por hectare<small id="tipico-chao"></small></span></div>
-    <p class="convite" id="convite" aria-hidden="true">Passe o pincel na terra</p>
+    <p class="convite" id="convite" aria-hidden="true">Arraste aqui e abra uma falha</p>
   </div>
-  <p class="so-leitor" id="ajuda-terra">Falhas pintadas no talhão mudam a colheita prevista, anunciada a seguir.</p>
+  <p class="so-leitor" id="ajuda-terra">Falhas pintadas na lavoura mudam a colheita prevista, anunciada a seguir.</p>
   <p class="so-leitor" id="anuncio" role="status"></p>
   <div class="placar" id="placar" aria-hidden="true"><b data-previsao></b> t/ha <span data-curta></span></div>
 
@@ -37,11 +37,11 @@
     <div class="fala">
       <p class="autor"><a href="https://github.com/ArthurGoon">Arthur Gon</a>, cientista de dados</p>
       <h1 id="t1">Quanto esta lavoura vai render?</h1>
-      <p>Talhão é um pedaço da fazenda com uma só cultura. Este é inventado. A rede neural que calcula a colheita é de verdade e roda no seu navegador.</p>
+      <p>Abra uma falha na plantação e veja a colheita cair. Quem calcula é uma rede neural, rodando agora no seu navegador.</p>
       <noscript><p class="aviso">Esta página precisa de JavaScript. Os resultados também estão no <a href="https://github.com/ArthurGoon/safra-multimodal">repositório do projeto</a>.</p></noscript>
       <p class="aviso" id="falha" hidden>Não foi possível carregar a rede. Recarregue a página ou veja os resultados no <a href="https://github.com/ArthurGoon/safra-multimodal">repositório do projeto</a>.</p>
     </div>
-    <p class="prova">Em 16 mil talhões, sempre fora do treino, redes como esta erraram <b><span data-n="erro">0,38</span> t/ha</b> em uma colheita média de&nbsp;3,2. É <b data-n="reducao">20%</b> menos que o LightGBM, o modelo de comparação. <a href="#prova">Ver a prova</a></p>
+    <p class="prova">Em 16 mil lavouras, redes como esta erraram <b><span data-n="erro">0,38</span> t/ha</b>, <b data-n="reducao">20%</b> menos que o melhor modelo de comparação. <a href="#prova">Ver a prova</a></p>
     <div class="campo" data-campo="0"></div>
     <div class="bancada">
       <div class="grupo" role="group" aria-label="Cultura" id="culturas">
@@ -63,27 +63,29 @@
     <div class="resultado">
       <p class="grande"><b data-previsao></b> <span>t/ha</span></p>
       <p data-variacao></p>
-      <p class="situacao"><span data-situacao></span> <button type="button" class="link" data-recomecar>Recomeçar</button></p>
+      <p class="situacao"><button type="button" class="link" data-recomecar>Recomeçar</button></p>
     </div>
     <div class="estacao">
       <div class="comandos">
-        <button type="button" class="chave" id="com-seca" aria-pressed="true">Cinco semanas de seca</button>
-        <button type="button" class="chave" id="irrigar" aria-pressed="false">Irrigação</button>
-        <label class="regua">Chuva da estação <b id="v-fator"></b><input type="range" id="fator" min="50" max="150" step="5"></label>
+        <button type="button" class="chave" id="irrigar" aria-pressed="false">Irrigar a lavoura</button>
+        <details class="mais"><summary>Mais opções</summary>
+          <div><button type="button" class="chave" id="com-seca" aria-pressed="true">Cinco semanas de seca</button>
+          <label class="regua">Chuva da estação <b id="v-fator"></b><input type="range" id="fator" min="50" max="150" step="5"></label></div>
+        </details>
       </div>
+      <p class="nota legenda"><b class="agua">Em cima,</b> a chuva de cada semana. <b class="trigo">Embaixo,</b> quanto a lavoura rende se a seca cair ali.</p>
       <div class="faixa" id="faixa">
         <canvas id="tempo" role="img" aria-label="Chuva por semana e colheita prevista conforme a posição da seca"></canvas>
         <button type="button" class="alca" id="alca" role="slider" aria-label="Semana em que a seca começa" aria-valuemin="1" aria-valuemax="36"><span><i>arraste a </i>seca</span></button>
         <button type="button" class="bandeira" id="bandeira" role="slider" aria-label="Semana do plantio" aria-valuemin="1" aria-valuemax="20"><span>plantio</span></button>
       </div>
-      <p class="nota">Cada monte é a colheita do talhão inteiro se a seca caísse em volta daquela semana. Em barro, o que se perde.</p>
     </div>
   </section>
 
   <section class="cena rede" id="rede" aria-labelledby="t3">
     <div class="fala">
       <h2 id="t3">De onde vem a diferença</h2>
-      <p>Um talhão típico entra no alto do rio e cada fonte soma ou tira grãos: a largura é a colheita. No caminho, a rede resume cada fonte em 64 sinais, os canteiros. Semente grande é sinal forte; amarela é positivo, de barro é negativo.</p>
+      <p>A largura do rio é a colheita. No alto entra uma lavoura típica. No caminho, cada fonte de dados soma ou tira grãos. Os pontos são os sinais que a rede enxerga em cada uma.</p>
     </div>
     <div class="fluxo">
       <div class="fonte" data-fonte="lavoura">
@@ -107,16 +109,16 @@
         <div class="entrada">
           <h3>Mapa de vegetação</h3>
           <div class="ao-lado"><div class="campo" data-campo="2"></div>
-          <p class="nota">É assim que a rede o recebe: 16 por 16 valores. Dá para pintar aqui também.</p></div>
+          <p class="nota">Dá para pintar aqui também.</p></div>
         </div>
         <canvas class="canteiro" id="canteiro-mapa" aria-hidden="true"></canvas>
         <p class="parte" id="parte-mapa"></p>
       </div>
       <div class="leito">
-        <p class="nascente">Talhão típico de <span data-cultura-nome></span>: <b id="v-tipico"></b> t/ha</p>
-        <canvas id="rio" role="img" aria-label="Rio de grãos do talhão típico até a sua previsão"></canvas>
+        <p class="nascente">Lavoura típica de <span data-cultura-nome></span>: <b id="v-tipico"></b> t/ha</p>
+        <canvas id="rio" role="img" aria-label="Rio de grãos da lavoura típica até a sua previsão"></canvas>
       </div>
-      <p class="foz"><b data-previsao></b> t/ha<span>seu talhão</span></p>
+      <p class="foz"><b data-previsao></b> t/ha<span>sua lavoura</span></p>
     </div>
     <p class="nota" id="compensa" hidden>A irrigação conta na parte da lavoura. Ela compensa um pouco da chuva que faltou.</p>
   </section>
@@ -140,12 +142,9 @@
 <section class="solo fim" aria-labelledby="t5">
   <h2 id="t5">Até onde dá para confiar</h2>
   <div class="colunas">
-    <p><b>O talhão é um exemplo, a rede é a treinada.</b> A chuva e o mapa são desenhados na hora, com médias parecidas com as da base. A previsão sai da rede, que roda no seu navegador.</p>
-    <p><b>A rede descreve padrões, não receita manejo.</b> O erro vale para esta base. Antes de usar em campo, é preciso validar com colheitas da região.</p>
-    <p id="origem"></p>
-    <p><b>O vale da seca não vem só da quantidade de chuva.</b> No talhão típico de milho, tirar os mesmos 60 mm custa até <b>1,0 t/ha</b> na pior semana e nada da 26ª em diante.</p>
-    <p><b>O peso de cada fonte</b> é o valor de Shapley: a média de todas as ordens em que as três podem mudar, do talhão típico (solo 0,55, adubo de 160 kg/ha, plantio na 10ª semana, sem irrigação e com duas falhas) até o seu. As três partes somam exatamente a diferença. A semana do plantio conta na parte da chuva, e a irrigação, na da lavoura.</p>
-    <p><b>O talhão típico rende mais que a maioria.</b> Ele tem valores do meio da base e nenhum problema grave, e isso é menos comum do que parece: cerca de três em cada quatro talhões da mesma cultura colhem menos.</p>
+    <p id="margem"></p>
+    <p><b>A lavoura é um exemplo, a rede é a treinada.</b> A chuva e o mapa são desenhados na hora, com médias parecidas com as da base.</p>
+    <p><b>Ela descreve padrões, não receita manejo.</b> O erro vale para esta base. Antes de usar em campo, é preciso validar com colheitas da região.</p>
   </div>
   <p class="assina"><a href="https://github.com/ArthurGoon/safra-multimodal">Código, método e resultados completos</a> <span>Arthur Gon</span></p>
 </section>

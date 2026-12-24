@@ -94,7 +94,7 @@ function receber(r) {
 function contar(r) {
   const nome = CULTURAS[estado.cultura], agua = Math.round(aguaNaJanela(comSeca(estado.chuva, estado.seca), estado.semana));
   if (r.semExemplo) {
-    const texto = `Só ${agua} mm de 2 a 11 semanas depois do plantio, sem irrigação. A base quase não tem talhão tão seco, então a rede não estima.`;
+    const texto = `Só ${agua} mm de 2 a 11 semanas depois do plantio, sem irrigação. A base quase não tem lavoura tão seca, então a rede não estima.`;
     $("leitura-mapa").textContent = texto;
     todos("[data-variacao]").forEach((e) => (e.textContent = texto));
     $("t3").textContent = "Seco demais para a rede estimar";
@@ -104,7 +104,7 @@ function contar(r) {
     return;
   }
   const { atual, referencia, partes } = r, erro = dados.culturas[nome].erro_90_painel, n = estado.manchas.length, riscos = estado.linhas.length;
-  const faixa = `Em 9 de cada 10 talhões de ${nome}, o colhido fica a até ${num(Math.ceil(erro * 10) / 10)}\u00a0t/ha do previsto.`;
+  const faixa = `Em 9 de cada 10 lavouras de ${nome}, o colhido fica a até ${num(Math.ceil(erro * 10) / 10)}\u00a0t/ha do previsto.`;
   const efeito = [];
   if (n) efeito.push(`${n === 1 ? "A falha tira" : `As ${n} falhas tiram`} ${num(Math.max(0, r.semNada - r.semRiscos))}\u00a0t/ha`);
   const muda = r.atual - r.semRiscos, doRisco = Math.abs(muda) < 0.05 ? `não ${riscos === 1 ? "muda" : "mudam"} nada` : `${riscos === 1 ? "muda" : "mudam"} a conta em ${comSinal(muda)}`;
@@ -112,17 +112,17 @@ function contar(r) {
   let texto = efeito.length ? `${efeito.join("; ")}. ` : "Nenhuma falha no mapa. ";
   if (riscos && !n) texto = `${riscos === 1 ? "O risco" : `Os ${riscos} riscos`} ${doRisco}${/\d/.test(doRisco) ? "\u00a0t/ha" : ""}. `;
   if (riscos) texto += `Na base, riscos finos não reduzem a colheita${Math.abs(muda) < 0.2 ? ", e a rede quase os ignora" : ""}.`;
-  else texto += n ? `Um talhão típico tem duas falhas. ${faixa}` : faixa;
-  if (n >= MAX_MANCHAS) texto = `${efeito.join("; ")}. A base quase não tem talhão com mais de sete: na próxima, a mais antiga se recupera.`;
+  if (n >= MAX_MANCHAS) texto = `${efeito.join("; ")}. Na próxima, a mais antiga se recupera.`;
   $("leitura-mapa").textContent = texto;
   const d = atual - referencia;
-  todos("[data-variacao]").forEach((e) => (e.textContent = `${Math.abs(d) < 0.05 ? "Igual ao" : `${pct(Math.abs(d) / referencia)} ${d > 0 ? "acima" : "abaixo"} do`} talhão típico de ${nome}. ${faixa}`));
+  todos("[data-variacao]").forEach((e) => (e.textContent = `${Math.abs(d) < 0.05 ? "Igual à" : `${pct(Math.abs(d) / referencia)} ${d > 0 ? "acima" : "abaixo"} da`} lavoura típica de ${nome}.`));
+  $("margem").innerHTML = `<b>Quanto ela erra.</b> ${faixa}`;
   $("v-tipico").textContent = num(referencia);
-  $("tipico-chao").textContent = `o típico rende ${num(referencia)}`;
+  $("tipico-chao").textContent = `a típica rende ${num(referencia)}`;
 
   const [maior] = FONTES.map((f) => [f, partes[f]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   const quem = { lavoura: estado.irrigado ? "o solo, o adubo e a irrigação" : "o solo e o adubo", chuva: "a chuva", mapa: "o mapa" }[maior[0]];
-  $("t3").textContent = Math.abs(maior[1]) < 0.05 ? "Este talhão rende como o típico" : `Na conta da rede, ${quem} ${maior[1] < 0 ? (maior[0] === "lavoura" ? "tiraram" : "tirou") : (maior[0] === "lavoura" ? "somaram" : "somou")} ${num(Math.abs(maior[1]))}\u00a0t/ha`;
+  $("t3").textContent = Math.abs(maior[1]) < 0.05 ? "Esta lavoura rende como a típica" : `${quem[0].toUpperCase()}${quem.slice(1)} ${maior[1] < 0 ? (maior[0] === "lavoura" ? "tiraram" : "tirou") : (maior[0] === "lavoura" ? "somaram" : "somou")} ${num(Math.abs(maior[1]))}\u00a0t/ha`;
   for (const f of FONTES) {
     const e = $(`parte-${f}`), v = partes[f];
     e.className = `parte ${v > 0.005 ? "ganha" : v < -0.005 ? "perde" : ""}`;
@@ -147,11 +147,11 @@ function contarSeca() {
         : `Plantando na ${estado.semana}ª semana, a seca quase não muda a previsão`;
   }
   else if (estado.irrigado) t.textContent = `Com irrigação, a pior seca tira ${num(pior.esta)}\u00a0t/ha${pior.outra === null || pior.outra < pior.esta + 0.1 ? "" : `, e não ${num(pior.outra)}`}`;
-  else t.textContent = `Cinco semanas secas tiram ${num(pior.esta)}\u00a0t/ha ou nada. Depende da semana`;
-  if (estado.seca === null) return (p.textContent = "Ligue a seca e arraste pelas semanas para achar a hora em que a água faz falta.");
-  const agora = livre.secas[estado.seca], tirou = Math.round(estado.chuva.slice(estado.seca, estado.seca + SECA).reduce((a, b) => a + b, 0));
+  else t.textContent = `A mesma seca tira ${num(pior.esta)}\u00a0t/ha ou nada. Depende de quando ela chega`;
+  if (estado.seca === null) return (p.textContent = "Ligue a seca em “Mais opções” e arraste pelas semanas.");
+  const agora = livre.secas[estado.seca];
   const depois = estado.seca + SECA < estado.semana ? "Acaba antes do plantio." : estado.seca >= estado.semana + 11 ? "A lavoura já passou da hora em que mais precisa de água." : "";
-  p.innerHTML = agora == null ? "Com essa seca, sobra água de menos para a rede estimar." : `Seca da ${estado.seca + 1}ª à ${estado.seca + SECA}ª semana: ${tirou} mm de chuva a menos e <b>${semSeca - agora < 0.05 ? "nada" : `${num(semSeca - agora)}\u00a0t/ha`}</b> ${semSeca - agora < 0.05 ? "perdido" : "perdidas"}. ${depois}`;
+  p.innerHTML = agora == null ? "Com essa seca, sobra água de menos para a rede estimar." : `Arraste a seca para outra época. Da ${estado.seca + 1}ª à ${estado.seca + SECA}ª semana, ela ${semSeca - agora < 0.05 ? "não custa nada" : `custa <b>${num(semSeca - agora)}\u00a0t/ha</b>`}. ${depois}`;
 }
 
 function escreverNumero() {
@@ -489,8 +489,6 @@ async function iniciar() {
   const rede = dados.modelos.find((m) => m.id === "rede_completa");
   document.querySelector("[data-n=erro]").textContent = num(rede.rmse, 2);
   document.querySelector("[data-n=reducao]").textContent = pct(dados.comparacoes.rede_x_lightgbm.reducao);
-  const o = dados.modelo_do_painel;
-  $("origem").innerHTML = `<b>A rede desta página é uma só.</b> Ela treinou com 12.800 talhões e errou ${num(o.rmse, 2)}\u00a0t/ha em outros ${num(o.talhoes, 0)}. O erro da comparação vem da média de três redes em cada parte.`;
   mostrarProvas(dados);
   let largura = innerWidth;
   addEventListener("resize", () => { sujo = true; terra.medir(); arrumarControles(); if (innerWidth !== largura) { largura = innerWidth; mostrarProvas(dados); } acordar(); });

@@ -64,12 +64,15 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .situacao{font-size:15px;color:var(--apagado)}
 .link{background:none;border:0;padding:6px 0;color:var(--trigo);text-decoration:underline;text-underline-offset:3px;font-size:15px}
 .link:hover{color:#fff}
-.estacao{grid-column:1/-1;display:grid;gap:12px;margin:0 calc(-1*var(--margem));padding:0 var(--margem) 18px;background:linear-gradient(rgba(30,17,11,0),rgba(30,17,11,.88) 16%)}
+.estacao{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0 calc(-1*var(--margem));padding:0 var(--margem) 18px;background:linear-gradient(rgba(30,17,11,0),rgba(30,17,11,.88) 16%)}
 .comandos{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .chave{min-height:44px;padding:8px 16px 8px 46px;background:var(--terra);border:2px solid var(--torrao);position:relative;font-weight:700;transition:background .2s,border-color .2s}
 .chave::before{content:"";position:absolute;left:12px;top:50%;width:24px;height:14px;margin-top:-7px;border-radius:7px;background:var(--torrao);box-shadow:inset 0 0 0 1px var(--apagado);transition:background .2s}
 .chave::after{content:"";position:absolute;left:14px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--palha);transition:transform .2s}
 .chave[aria-pressed=true]::before{background:#7a5b1c}.chave[aria-pressed=true]{border-color:var(--trigo)}.chave[aria-pressed=true]::after{transform:translateX(10px)}
+.mais>summary{cursor:pointer;min-height:44px;padding:0 8px;display:flex;align-items:center;gap:8px;font-weight:700;color:var(--palha);list-style:none}.mais>summary::-webkit-details-marker{display:none}.mais>summary::after{content:"";width:7px;height:7px;border:solid var(--trigo);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s}.mais[open]>summary::after{transform:rotate(45deg)}
+.mais[open]{display:contents}.mais>div{display:flex;flex-wrap:wrap;width:max-content;max-width:min(100%,86vw);align-items:center;gap:10px 14px}
+.legenda{font-size:17px;color:var(--palha)}.legenda .agua{color:#dbe9e2}.legenda .trigo{color:var(--trigo)}
 .chave:hover{border-color:var(--trigo)}
 .regua{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:0 14px;font-size:16px}
 .regua input{grid-column:1/-1}.regua b{text-align:right}
@@ -146,7 +149,7 @@ svg text{font-family:Lato,sans-serif;font-size:15px;fill:var(--palha)}svg .eixo{
   .leitura{min-height:4.4em;font-size:15px}
   .chuva{padding-top:76px}.chuva .campo{height:132px;min-height:0;flex:none}.chuva .resultado,.resultado .grande{display:contents}.chuva .grande,.chuva .resultado [data-variacao]{display:none}.situacao{order:9}
   .chuva .fala p{font-size:16px}
-  #tempo{height:300px}.comandos{order:3}.estacao .nota{order:2}.comandos .regua{margin-left:0;width:100%}
+  #tempo{height:300px}.comandos{order:3}.mais>div{width:100%;max-width:100%}.comandos .regua{margin-left:0;width:100%}
   .chave{font-size:15px;padding-right:12px;flex:1 1 auto}
   .alca{gap:5px}.alca i{display:none}
   .rede{padding-top:76px}

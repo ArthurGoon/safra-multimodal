@@ -49,9 +49,9 @@ def test_a_hora_da_seca_importa():
     assert inicio <= pior <= inicio + 10  # logo depois do plantio
     assert base - secas[pior] > 1.5 and max(abs(base - v) for v in secas[:3] + secas[inicio + 16:]) < 0.1
     assert r["irrigado"]["pior"]["esta"] < 0.5 * r["normal"]["pior"]["esta"]  # a irrigação protege
-    # frase da página: os mesmos 60 mm a menos custam até 1,0 t/ha na pior semana e nada da 26ª em diante
+    # frase do README: os mesmos 60 mm a menos custam até 1,0 t/ha na pior semana e nada da 26ª em diante
     assert f"{base - min(r['iguais']):.1f}" == "1.0" and max(abs(base - v) for v in r["iguais"][25:]) < 0.05
-    assert "custa até <b>1,0 t/ha</b> na pior semana e nada da 26ª em diante" in PAGINA
+    assert "custa até 1,0 t/ha na pior semana e nada da 26ª em diante" in LEIAME
 
 
 def test_numeros_fixos_da_pagina():

@@ -174,7 +174,7 @@ export class Estacao {
     ctx.lineTo(b - 1, regua + 11);
     ctx.lineTo(b - 1, regua + 6);
     ctx.stroke();
-    escrever(ctx, estreita ? "2 a 11 semanas depois do plantio" : "de 2 a 11 semanas depois do plantio", meia, regua + 27, { alinha: "center", tamanho: 14, cor: COR.palha });
+    escrever(ctx, estreita ? "quando a água mais importa" : "quando a água mais importa: de 2 a 11 semanas depois do plantio", meia, regua + 27, { alinha: "center", tamanho: 14, cor: COR.palha });
 
     // rótulos dos dois eixos
     escrever(ctx, "chuva", 0, ceu + 14, { tamanho: 14, cor: COR.agua });
