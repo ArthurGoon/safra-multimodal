@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { Calculadora, contribuicoes } from "../docs/calculo.js";
 import { Rede } from "../docs/rede.js";
-import { chuvaTipica, tipico } from "../docs/talhao.js";
+import { chuvaTipica, ENTRE_MANCHAS, tipico } from "../docs/talhao.js";
 
 const docs = new URL("../docs/", import.meta.url), bruto = readFileSync(new URL("modelo.bin", docs));
 const calculo = new Calculadora(new Rede(JSON.parse(readFileSync(new URL("modelo.json", docs))),
@@ -24,7 +24,10 @@ for (let cultura = 0; cultura < 3; cultura++) for (const regiao of regioes) {
     tudo_bom: { solo: 0.95, irrigado: true, manchas: [], adubo: cultura === 1 ? 60 : 200 },
   };
   const previsto = Object.fromEntries(Object.entries(casos).map(([k, v]) => [k, calculo.prever({ ...t, ...v })]));
+  // o pincel atravessa o talhão em três direções, abrindo falhas na distância mínima
+  const passadas = [[0, 1], [1, 0], [0.7, 0.7]].map(([di, dj]) => [0, 1, 2, 3].map((n) =>
+    calculo.prever({ ...t, manchas: Array.from({ length: n }, (_, k) => [di ? 3 + k * ENTRE_MANCHAS * di : 8, dj ? 3 + k * ENTRE_MANCHAS * dj : 8]) })));
   const { atual, referencia, partes } = contribuicoes(calculo, { ...t, ...casos.tudo_ruim }, t);
-  saida.push({ cultura, regiao, ...previsto, sobra: atual - referencia - partes.lavoura - partes.chuva - partes.mapa });
+  saida.push({ cultura, regiao, ...previsto, passadas, sobra: atual - referencia - partes.lavoura - partes.chuva - partes.mapa });
 }
 console.log(JSON.stringify(saida));

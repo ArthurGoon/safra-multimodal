@@ -37,6 +37,7 @@ def test_extremos_fazem_sentido():
         assert t["seis_manchas"] < t["tipico"] < t["mapa_limpo"]
         assert abs(t["so_linhas"] - t["mapa_limpo"]) < 0.5 * (t["mapa_limpo"] - t["seis_manchas"])
         assert t["solo_ruim"] < t["tipico"] < t["solo_otimo"]
+        assert all(p == sorted(set(p), reverse=True) for p in t["passadas"])  # cada falha nova derruba
         assert abs(t["sobra"]) < 1e-9  # as três partes somam a diferença
 
 
