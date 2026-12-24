@@ -7,7 +7,9 @@ const ESTACAO = [[34, 17, 9], [36, 18, -8], [32, 17, -1], [37, 21, 2], [31, 17, 
 // Semanas mais secas e mais chuvosas que a média, sempre as mesmas.
 const VARIACAO = [1.1, 0.7, 1.4, 0.8, 1.3, 0.6, 1.2, 0.9, 1.5, 0.5];
 
-export const MAX_MANCHAS = 7;
+export const MAX_MANCHAS = 7; // a base quase não tem talhões com mais que isso
+export const ENTRE_MANCHAS = 3.2; // distância mínima entre duas falhas, em pixels do mapa: mais perto elas viram uma só
+export const MAX_LINHAS = 4;
 export const JANELA = [2, 12]; // da 3ª à 12ª semana, contando a do plantio como 1ª
 
 export function chuvaTipica(regiao) {
@@ -17,6 +19,10 @@ export function chuvaTipica(regiao) {
     return (media + seno * Math.sin(angulo) + cosseno * Math.cos(angulo)) * VARIACAO[i % VARIACAO.length];
   });
 }
+
+/** Tira a chuva de cinco semanas seguidas, a partir da semana `inicio` (0 a 35). */
+export const SECA = 5;
+export const comSeca = (chuva, inicio) => (inicio == null ? chuva : chuva.map((v, i) => (i >= inicio && i < inicio + SECA ? 0 : v)));
 
 export const aguaNaJanela = (chuva, semana) => chuva.slice(semana - 1 + JANELA[0], semana - 1 + JANELA[1]).reduce((a, b) => a + b, 0);
 
@@ -45,7 +51,7 @@ export function desenharMapa(solo, manchas, linhas) {
   return mapa;
 }
 
-function distancia(i, j, a, b, c, d) {
+export function distancia(i, j, a, b, c, d) {
   const comprimento = (c - a) ** 2 + (d - b) ** 2;
   const t = Math.min(1, Math.max(0, ((i - a) * (c - a) + (j - b) * (d - b)) / comprimento));
   return Math.hypot(i - a - t * (c - a), j - b - t * (d - b));

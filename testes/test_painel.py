@@ -1,6 +1,7 @@
 """O painel usa a mesma rede do PyTorch, reage como se espera e o README repete os números calculados."""
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -12,6 +13,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 R = json.loads((RAIZ / "docs" / "resultados.json").read_text(encoding="utf-8"))
 LEIAME = (RAIZ / "README.md").read_text(encoding="utf-8")
+PAGINA = (RAIZ / "docs" / "index.html").read_text(encoding="utf-8")
 precisa_node = pytest.mark.skipif(shutil.which("node") is None, reason="precisa do Node")
 
 
@@ -36,6 +38,26 @@ def test_extremos_fazem_sentido():
         assert abs(t["so_linhas"] - t["mapa_limpo"]) < 0.5 * (t["mapa_limpo"] - t["seis_manchas"])
         assert t["solo_ruim"] < t["tipico"] < t["solo_otimo"]
         assert abs(t["sobra"]) < 1e-9  # as três partes somam a diferença
+
+
+@precisa_node
+def test_a_hora_da_seca_importa():
+    r = node("estacao.mjs")
+    base, secas, inicio = r["normal"]["semSeca"], r["normal"]["secas"], r["plantio"] - 1
+    pior = min(range(len(secas)), key=secas.__getitem__)
+    assert inicio <= pior <= inicio + 10  # logo depois do plantio
+    assert base - secas[pior] > 1.5 and max(abs(base - v) for v in secas[:3] + secas[inicio + 16:]) < 0.1
+    assert r["irrigado"]["pior"]["esta"] < 0.5 * r["normal"]["pior"]["esta"]  # a irrigação protege
+    # frase da página: os mesmos 60 mm a menos custam até 1,0 t/ha na pior semana e nada da 26ª em diante
+    assert f"{base - min(r['iguais']):.1f}" == "1.0" and max(abs(base - v) for v in r["iguais"][25:]) < 0.05
+    assert "custa até <b>1,0 t/ha</b> na pior semana e nada da 26ª em diante" in PAGINA
+
+
+def test_numeros_fixos_da_pagina():
+    m = {x["id"]: x["rmse"] for x in R["modelos"]}
+    reducao = R["comparacoes"]["rede_x_lightgbm"]["reducao"]
+    assert f">{virgula(m['rede_completa'], 2)}</span> t/ha" in PAGINA and f">{100 * reducao:.0f}%</b> menos" in PAGINA
+    assert "http" not in "".join(re.findall(r'(?:src|href)="([^"]+)"', PAGINA)).replace("https://github.com/ArthurGoon", "")
 
 
 def virgula(v, casas):

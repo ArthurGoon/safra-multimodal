@@ -10,18 +10,29 @@ export class Calculadora {
 
   lembrar(chave, conta) {
     if (!this.guardados.has(chave)) {
-      if (this.guardados.size > 200) this.guardados.clear();
+      if (this.guardados.size > 2000) this.guardados.clear();
       this.guardados.set(chave, conta());
     }
     return this.guardados.get(chave);
   }
 
+  resumos({ cultura, regiao, solo, area, adubo, semana, irrigado, chuva, manchas, linhas }) {
+    return {
+      tabela: this.rede.resumoTabela({ cultura, regiao, solo, area, adubo, semana, irrigado }),
+      agua: this.lembrar(`c${JSON.stringify([cultura, semana, chuva])}`, () => this.rede.resumoChuva(chuva, semana, cultura)),
+      mapas: this.lembrar(`m${JSON.stringify([solo, manchas, linhas])}`, () => this.rede.resumoMapa(desenharMapa(solo, manchas, linhas))),
+    };
+  }
+
   prever(t) {
-    const { cultura, regiao, solo, area, adubo, semana, irrigado, chuva, manchas, linhas } = t;
-    const tabela = this.rede.resumoTabela({ cultura, regiao, solo, area, adubo, semana, irrigado });
-    const agua = this.lembrar(`c${JSON.stringify([cultura, semana, chuva])}`, () => this.rede.resumoChuva(chuva, semana, cultura));
-    const mapas = this.lembrar(`m${JSON.stringify([solo, manchas, linhas])}`, () => this.rede.resumoMapa(desenharMapa(solo, manchas, linhas)));
-    return this.rede.juntar(cultura, tabela, agua, mapas);
+    const { tabela, agua, mapas } = this.resumos(t);
+    return this.rede.juntar(t.cultura, tabela, agua, mapas);
+  }
+
+  /** Os 64 números em que a rede resume cada fonte antes de juntar as três. O do mapa é a média das oito posições. */
+  sinais(t) {
+    const { tabela, agua, mapas } = this.resumos(t);
+    return { lavoura: tabela, chuva: agua, mapa: agua.map((_, k) => mapas.reduce((soma, m) => soma + m[k], 0) / mapas.length) };
   }
 }
 
