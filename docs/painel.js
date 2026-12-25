@@ -6,6 +6,7 @@ import { Canteiro, FONTES, Rio } from "./rio.js";
 import { Estacao } from "./estacao.js";
 import { Terra } from "./terra.js";
 import { mostrarProvas, svg, tela } from "./provas.js";
+import { baixar } from "./baixar.js";
 
 const todos = (seletor) => [...document.querySelectorAll(seletor)];
 const comSinal = (v, casas = 1) => { const t = num(Math.abs(v), casas); return /[1-9]/.test(t) ? `${v > 0 ? "+" : "−"}${t}` : t; };
@@ -491,7 +492,7 @@ async function iniciar() {
   mudar({});
 
   const [descricao, pesos, numeros] = await Promise.all([
-    fetch("modelo.json").then((r) => r.json()), fetch("modelo.bin").then((r) => r.arrayBuffer()), fetch("resultados.json").then((r) => r.json())]);
+    baixar("modelo.json"), baixar("modelo.bin", "arrayBuffer"), baixar("resultados.json")]);
   dados = numeros;
   const rede = dados.modelos.find((m) => m.id === "rede_completa");
   document.querySelector("[data-n=erro]").textContent = num(rede.rmse, 2);
