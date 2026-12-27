@@ -112,7 +112,7 @@ function contar(r) {
     return;
   }
   const { atual, referencia, partes } = r, erro = dados.culturas[nome].erro_90_painel, n = estado.manchas.length, riscos = estado.linhas.length;
-  const faixa = `Em 9 de cada 10 lavouras de ${nome}, o colhido fica a até ${num(Math.ceil(erro * 10) / 10)}\u00a0t/ha do previsto.`;
+  const faixa = `Em 9 de cada 10 áreas de ${nome}, o colhido fica a até ${num(Math.ceil(erro * 10) / 10)}\u00a0t/ha do previsto.`;
   const efeito = [];
   if (n) efeito.push(`${n === 1 ? "A falha tira" : `As ${n} falhas tiram`} ${num(Math.max(0, r.semNada - r.semRiscos))}\u00a0t/ha`);
   const muda = r.atual - r.semRiscos, doRisco = Math.abs(muda) < 0.05 ? `não ${riscos === 1 ? "muda" : "mudam"} nada` : `${riscos === 1 ? "muda" : "mudam"} a conta em ${comSinal(muda)}`;

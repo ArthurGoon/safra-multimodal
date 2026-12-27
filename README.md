@@ -89,7 +89,7 @@ mapa    -> original + 2 filtros -> CNN ---------------+
 
 ## Como rodar
 
-Os dados não podem ser publicados. Sem eles, dá para usar o painel, os testes e as figuras:
+Os dados são de uma competição e não estão no repositório. Sem eles, dá para usar o painel, os testes e as figuras:
 
 ```bash
 pip install -r requirements.txt pytest
